@@ -12,7 +12,7 @@ def calculate():
  from hbond_acf_mdanalysis import frames_from_hbond_rows
  top=ROOT/'water/inputs/system.top';traj=ROOT/'water/output_0p004ps/trajectory.dcd'
  u=mda.Universe(str(top),str(traj),topology_format='ITP')
- hba=HydrogenBondAnalysis(u,donors_sel='name OW',hydrogens_sel='name HW1 HW2',acceptors_sel='name OW',d_a_cutoff=3.5,d_h_a_angle_cutoff=150,update_selections=False).run(stop=15000,step=2)
+ hba=HydrogenBondAnalysis(u,donors_sel=None,hydrogens_sel='name HW1 HW2',acceptors_sel='name OW',d_a_cutoff=3.5,d_h_a_angle_cutoff=150,update_selections=False).run(stop=15000,step=2)
  print('Detection complete',len(hba.frames),'frames',flush=True)
  dt=.008;frames=frames_from_hbond_rows(hba.results.hbonds,hba.frames);nshort=3750;L=nshort-1;spacing=125
  app=compute_hbond_acf_from_frames(frames,triplets=union_hbond_triplets(frames),dt_ps=dt,sample_time_ps=L*dt,origin_spacing_ps=spacing*dt,lag_spacing_ps=dt,bond_type='continuous')

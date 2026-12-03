@@ -285,15 +285,15 @@ MDAnalysis supplies the trajectory readers, geometry routines, and `HydrogenBond
 
 ```bash
 hbond-acf --topology water/inputs/system.top \
-    --trajectory water/output/trajectory.dcd \
+    --trajectory water/output_0p004ps/trajectory.dcd \
     --donors-sel 'name OW' --hydrogens-sel 'name HW1 HW2' \
     --acceptors-sel 'name OW' --angle-definition hydrogen \
-    --stop-frame 300 --bond-type continuous \
-    --total-lag-window-ps 2 --output results/continuous.dat
+    --stop-frame 7500 --frame-step 2 --bond-type continuous \
+    --total-lag-window-ps 2 --origin-spacing-ps 1 --output results/continuous.dat
 python validation/validate_lifetime.py
 ```
 
-The validation uses actual MDAnalysis `lifetime()` calls on identical water contact records and a synthetic constant-count case. The water example agrees exactly after the native per-origin survival fractions are restricted to the fixed origin list and weighted by the initial bond counts. The native water curve differs by at most 0.000306; the synthetic case agrees directly. These results validate the continuous survival operation under matched conventions, not universal equivalence of default estimators. See `validation/lifetime_comparison/results.json`.
+The validation uses actual MDAnalysis `lifetime()` calls on identical water contact records and a synthetic constant-count case. The water example agrees exactly after the native per-origin survival fractions are restricted to the fixed origin list and weighted by the initial bond counts. The measured native difference is recorded in the validation JSON; the synthetic case agrees directly. These results validate the continuous survival operation under matched conventions, not universal equivalence of default estimators. See `validation/lifetime_comparison/results.json`.
 
 ## AI-use disclosure
 
@@ -311,10 +311,9 @@ The release includes compact examples, the complete 300 ps water record plus cel
 gh release download v0.4.0 --repo askforarun/hbond-acf \
   --pattern 'hbond-acf-worked-records.tar.gz'
 tar -xzf hbond-acf-worked-records.tar.gz
-python validation/validate_lifetime.py
-python analysis/hbond_tail/analyze_tail.py water
-python analysis/hbond_tail/analyze_tail.py cellulose
-python preprint_hbond_baseline/plot_tutorial_acfs.py
+python validation/validate_lifetime.py \
+  --trajectory water/output/trajectory.dcd --frame-step 1 \
+  --stop-frame 300 --tau-max 20 --origin-step 1
 ```
 
 Extract the compact example-data archive to use `example_data/water/system.top` and `example_data/water/example.dcd`. These small coordinate examples are shorter than the manuscript records. The separate worked-record archive supports the manuscript window-length exercise.
@@ -324,3 +323,13 @@ Extract the compact example-data archive to use `example_data/water/system.top` 
 Neither estimator is universally better. Native MDAnalysis `lifetime()` uses more available origins at short lags and averages per-origin fractions. HBOND-ACF uses the same origins at every lag and pools counts, weighting origins by their initial bond populations. MDAnalysis supports `tau_max`, so users can also choose a half-record maximum lag there. HBOND-ACF's half-window safeguard is an explicit restriction, not a missing MDAnalysis feature or a guarantee of accuracy. The tutorial comparison uses the same continuous observable and contact records and states differences in record duration, origins and normalization.
 
 The latest stable MDAnalysis release checked on 4 December 2026 is 2.11.0, already used by the tested environment.
+
+The v0.4.0 archives are historical coarse-grid examples. The current manuscript figures use replacement 0.004 ps production records analysed at 0.008 ps; their numerical tables are in the repository, but those replacement coordinate trajectories have not yet been added to a versioned public data release. The historical archive alone does not reproduce the current fine-grid figures.
+
+### What each validation checks
+
+- **Endpoint-only intermittent ACF:** analytical Markov predictions and a separate matrix calculation with the same origins. Positive MDAnalysis `intermittency` is not a direct reference for this observable.
+- **Continuous saved-frame survival:** analytical/matrix checks and native `lifetime(intermittency=0)`, with origins and normalization matched when equality is asserted.
+- **Geometric triplets:** an independent GROMACS comparison on the same coordinates with matched angle definitions.
+
+For `ON → OFF → OFF → ON`, endpoint-only recurrence counts the final ON state. A one-frame gap tolerance does not bridge the absence; a two-frame tolerance does. A regression test records this distinction.

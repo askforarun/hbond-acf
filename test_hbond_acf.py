@@ -487,9 +487,29 @@ def test_continuous_lifetime_matches_after_origin_weighting() -> None:
         if frame % 3 == 0:
             rows.append([frame, 6, 7, 8, 3., 180.])
     hba.results.hbonds = np.asarray(rows)
+    # Also exercise sparse origins and the application's appended final origin.
+    compare(hba, 1., 4, origin_step=2)
     data = compare(hba, 1., 4)
     assert np.max(np.abs(data[:, 1] - data[:, 2])) > 1e-4
     np.testing.assert_allclose(data[:, 1], data[:, 3], rtol=0, atol=1e-12)
+
+
+def test_endpoint_intermittent_is_not_gap_tolerant_survival() -> None:
+    from MDAnalysis.lib.correlations import autocorrelation, correct_intermittency
+    bond = (1, 2, 3)
+    present = [True, False, False, True, False, True]
+    frames = [(f"frame_{i}", [bond] if state else []) for i, state in enumerate(present)]
+    endpoint = compute_hbond_acf_from_frames(frames, triplets=[bond], dt_ps=1.,
+        sample_time_ps=3., bond_type="intermittent")
+    continuous = compute_hbond_acf_from_frames(frames, triplets=[bond], dt_ps=1.,
+        sample_time_ps=3., bond_type="continuous")
+    assert endpoint["acf"][-1] == 1.
+    assert continuous["acf"][-1] == 0.
+    sets = [{bond} if state else set() for state in present]
+    for gap, expected in [(1, 0.), (2, 1.)]:
+        filled = correct_intermittency(sets, intermittency=gap)
+        _, survival, _ = autocorrelation(filled, tau_max=3, window_step=len(sets))
+        assert survival[-1] == expected
 
 
 def _run_standalone() -> int:
