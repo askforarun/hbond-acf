@@ -1,0 +1,10 @@
+{
+  "MDAnalysis": "2.11.0",
+  "water_frames": 300,
+  "maxlag_ps": 2.0,
+  "geometry": "hydrogen-centred >150 degrees; D-A 3.5 A",
+  "native_max_abs_difference": 0.0003052510588119617,
+  "matched_max_abs_difference": 0.0,
+  "toy_native_max_abs_difference": 0.0,
+  "meaning": "Native lifetime uses equal-origin normalization and lag-dependent origin sets. Reweighting its per-origin survival fractions on application origins reproduces pooled fixed-origin survival. No identity merging occurs with stable donor-H connectivity; no universal default-output equivalence is claimed."
+}

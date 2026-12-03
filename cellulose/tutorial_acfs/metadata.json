@@ -1,0 +1,10 @@
+{
+  "dt_ps": 0.2,
+  "lag_spacing_ps": 0.2,
+  "maximum_lag_ps": 50.0,
+  "origin_spacing_ps": 1.0,
+  "geometry": "donor angle <=30 degrees, D-A <=3.5 A",
+  "triplets_source": "/mnt/scratch/users/ass2009/hbond_acf_mdanalysis/cellulose/hbond_tail/triplets.tsv.gz",
+  "frames": 10001,
+  "status": "completed"
+}

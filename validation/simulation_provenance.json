@@ -1,0 +1,118 @@
+{
+  "source_job": "04c2213ab00d97fd95edea88e753de28",
+  "source_run_frames": 50000,
+  "excerpt_frames": 10000,
+  "verified_source_frame_indices": [
+    0,
+    4999,
+    9999
+  ],
+  "openmm_version": "8.6.1",
+  "source_report": {
+    "status": "nvt_completed",
+    "volume": {
+      "model": "charmm36",
+      "nominal_length_nm": 2.5,
+      "water_count": 520,
+      "window_ps": [
+        2000.0,
+        5000.0
+      ],
+      "sources": [
+        {
+          "job": "04c2213ab00d97fd95edea88e753de28",
+          "replica": 1,
+          "log_sha256": "fa943714578fac0f85003f1cb1054976645ba398ad3cf6ec74013a541f4712a8",
+          "mean_volume_nm3": 15.454668038202493,
+          "block_means_nm3": [
+            15.456399606775776,
+            15.460545229873153,
+            15.447059277958548
+          ]
+        },
+        {
+          "job": "cb296636f8dc907a98dae68f1c0bb324",
+          "replica": 2,
+          "log_sha256": "e7713208bc07c46ada1db4bb0dda5d21afc3729306113de241573838c4f22b83",
+          "mean_volume_nm3": 15.472367194588601,
+          "block_means_nm3": [
+            15.47259116943213,
+            15.4759534860562,
+            15.46855692827747
+          ]
+        },
+        {
+          "job": "92e309be5cba9c434b74f89c1bc2bf92",
+          "replica": 3,
+          "log_sha256": "9fa81ffe79c0f67da8abecee2ca8daea95b29ad39f5b8db979369a525a639ad6",
+          "mean_volume_nm3": 15.457942187256684,
+          "block_means_nm3": [
+            15.460769530005818,
+            15.464344472600617,
+            15.44871255916362
+          ]
+        }
+      ],
+      "volume_nm3": 15.461659140015925,
+      "length_nm": 2.4912579537502846
+    },
+    "duration_ps": 5000.0,
+    "frame_interval_ps": 0.1,
+    "frames": 50000,
+    "platform": "CUDA",
+    "seed": 840251,
+    "settings": {
+      "temperature_k": 300.0,
+      "cuda_precision": "mixed",
+      "constraint_tolerance": 1e-05,
+      "schedule": {
+        "thermalization_ps": 20.0,
+        "thermalization_friction_per_ps": 5.0,
+        "production_friction_per_ps": 1.0
+      },
+      "charmm36": {
+        "integrator": "LangevinMiddleIntegrator",
+        "timestep_fs": 2.0
+      },
+      "minimization": {
+        "tolerance_kj_mol_nm": 10.0,
+        "max_iterations": 5000
+      }
+    }
+  },
+  "details": {
+    "forcefield": "CHARMM36 July 2022 distribution, CHARMM-modified TIP3P",
+    "temperature_K": 300,
+    "integrator": "LangevinMiddleIntegrator",
+    "timestep_fs": 2,
+    "thermalization_ps": 20,
+    "thermalization_friction_per_ps": 5,
+    "production_friction_per_ps": 1,
+    "source_production_ps": 5000,
+    "excerpt_ps": [
+      0.1,
+      1000.0
+    ],
+    "pme_tolerance": 1e-06,
+    "nonbonded_cutoff_nm": 1.2,
+    "lj_force_switch_nm": [
+      1.0,
+      1.2
+    ],
+    "rigid_water": true,
+    "constraints": 1560,
+    "barostat": false,
+    "center_of_mass_motion_remover": true,
+    "seed": 840251,
+    "box_length_nm": 2.4912579537502846,
+    "cuda_precision": "mixed",
+    "constraint_tolerance": 1e-05,
+    "additional_equilibration_discard_ps": 0
+  },
+  "files_sha256": {
+    "report.json": "cffca289468d062724181032bce4a2a690b9a9aa61db0212d3fdf7a9516c7cf9",
+    "system.xml": "ea2026ff5f9b0b66ae4cfd85d0bd8f2965bf64607f271dc32e5f73fc2d427e63",
+    "topology.pdb": "b1864da8ddad80b313553b4f84a4a55617fa9a83225130c835615fe023f1187c"
+  },
+  "note": "Settings traced to source report, build/nvt code, and serialized system. Three sampled frames verify the excerpt mapping; this is not a thermodynamic stationarity validation."
+}

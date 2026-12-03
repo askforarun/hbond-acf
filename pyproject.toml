@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hbond-acf"
+version = "0.4.0"
+description = "Hydrogen-bond triplets and autocorrelation analysis with MDAnalysis"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23", "MDAnalysis>=2.11,<2.12"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "matplotlib>=3.8"]
+
+[project.scripts]
+hbond-acf = "hbond_acf:main"
+
+[tool.setuptools]
+py-modules = ["hbond_acf", "hbond_acf_mdanalysis"]
