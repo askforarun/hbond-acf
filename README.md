@@ -263,6 +263,18 @@ Include a small reproducible case for changes to detection or normalization. Kee
 
 The CLI does not estimate bootstrap uncertainty. Comparisons require an assessment of temporal dependence and observation-window sensitivity.
 
+## MDAnalysis-first tutorial
+
+The manuscript is **Hydrogen-Bond Analysis with MDAnalysis: A Practical Tutorial on Geometry, Correlations and Sampling**. It starts with native detection and `lifetime()`; the CLI and fixed-origin estimator are optional extensions.
+
+```bash
+python examples/native_mdanalysis.py --topology water/inputs/system.top \
+  --trajectory water/output_0p004ps/trajectory.dcd \
+  --step 2 --stop 7500 --tau-max 250 --window-step 125
+```
+
+These settings analyse 30 ps at 0.008 ps spacing, with a 2 ps maximum lag and 1 ps origin spacing. The script uses topology donor-H bonds by leaving native `donors_sel=None`. Native `lifetime()` is sufficient for continuous survival alone. If endpoint-only intermittent and continuous ACFs are compared directly, using our implementation for both keeps time origins and pooling consistent; native continuous survival remains a validation reference.
+
 ## Why use HBOND-ACF alongside MDAnalysis?
 
 MDAnalysis supplies the trajectory readers, geometry routines, and `HydrogenBondAnalysis.lifetime()`. HBOND-ACF adds an explicit donor-centred angle option alongside the native hydrogen-centred criterion, a recorded same-frame GROMACS geometric check, pooled intermittent endpoint correlations with fixed time origins, and frame-resolved triplet export through a small CLI. It does not replace MDAnalysis or claim a new hydrogen-bond detector.
@@ -306,3 +318,9 @@ python preprint_hbond_baseline/plot_tutorial_acfs.py
 ```
 
 Extract the compact example-data archive to use `example_data/water/system.top` and `example_data/water/example.dcd`. These small coordinate examples are shorter than the manuscript records. The separate worked-record archive supports the manuscript window-length exercise.
+
+### Choosing between estimators
+
+Neither estimator is universally better. Native MDAnalysis `lifetime()` uses more available origins at short lags and averages per-origin fractions. HBOND-ACF uses the same origins at every lag and pools counts, weighting origins by their initial bond populations. MDAnalysis supports `tau_max`, so users can also choose a half-record maximum lag there. HBOND-ACF's half-window safeguard is an explicit restriction, not a missing MDAnalysis feature or a guarantee of accuracy. The tutorial comparison uses the same continuous observable and contact records and states differences in record duration, origins and normalization.
+
+The latest stable MDAnalysis release checked on 4 December 2026 is 2.11.0, already used by the tested environment.

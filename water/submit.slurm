@@ -10,4 +10,4 @@
 set -euo pipefail
 cd -- "${SLURM_SUBMIT_DIR:?}"
 export OPENMM_CPU_THREADS=4
-exec /users/ass2009/miniconda3/envs/AmberTools25/bin/python -u run.py --threads 4
+exec /users/ass2009/miniconda3/envs/AmberTools25/bin/python -u run.py --threads 4 --duration-ps 300 --frame-interval-ps 0.004

@@ -16,3 +16,7 @@ Execution order:
 The cellulose MDPs use CHARMM36 force switching from 1.0 to 1.2 nm, PME cutoff 1.2 nm, no dispersion correction and finite molecules. The reference unconstrained 1 fs timestep is retained. Production coordinates are written every 0.02 ps; other stages every 5 ps or 1 ps. The 600 K stage is a fixed-topology model: chemical degradation is not represented.
 
 Run from this folder with `sbatch submit.slurm`. `run.sh` skips completed stages and resumes interrupted stages from their checkpoints. It does not bypass preprocessing warnings. After production, use our MDAnalysis-based code with `build/system/system.top` (or the production TPR) and `output/production_600K.xtc`. Assess stationarity and observation-window sensitivity before interpreting the occupancy reference or correlation excess. Production is one continuous record, not independent replicas. No modulus relationship is assumed.
+
+## Replacement high-frequency production
+
+The local production is being replaced by a 300 ps run saved every 0.004 ps. The 0.008 ps grid is derived by selecting alternate frames from that same run. The v0.4.0 release preserves the preceding data and tutorial unchanged. Fine-sampling results are written to `fine_sampling/`; they must be inspected before updating manuscript conclusions. The comparison uses initial 50, 100, 150 and 300 ps windows, without averaging across separate observation windows.

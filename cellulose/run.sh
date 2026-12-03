@@ -5,12 +5,12 @@ GMX_BIN=${GMX_BIN:-/opt/gridware/depots/761a7df9/el9/pkg/apps/gromacs_cuda/2026.
 mkdir -p output
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
 previous=build/system/structure.gro
-for stage in minimize eq_{01..21} npt_600K production_600K; do
+for stage in minimize eq_{01..21} npt_600K production_600K_300ps_0p004ps; do
  prefix=output/$stage
  if [[ -f $prefix.gro ]] && grep -q 'Finished mdrun' "$prefix.log"; then previous=$prefix.gro; continue; fi
  if [[ ! -f $prefix.tpr ]]; then
   flags=()
-  if [[ $stage == production_600K ]]; then flags=(-t output/npt_600K.cpt); fi
+  if [[ $stage == production_600K_300ps_0p004ps ]]; then flags=(-t output/npt_600K.cpt); fi
   "$GMX_BIN" grompp -f mdp/$stage.mdp -c "$previous" -p build/system/system.top -o "$prefix.tpr" -po "$prefix.mdout.mdp" "${flags[@]}"
  fi
  restart=()

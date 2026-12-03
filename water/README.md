@@ -29,3 +29,7 @@ Outputs are under `output/`: trajectory.dcd, energy.csv, initial/final PDBs,
 checkpoint, final state, integrator XML, and report.json. Existing output is
 refused. `report.json` must say `completed` before analysis. A 0.1 ps smoke test
 is retained under `smoke/` and is separate from production.
+
+## Replacement high-frequency production
+
+The local production is being replaced by a 300 ps run saved every 0.004 ps. The 0.008 ps grid is derived by selecting alternate frames from that same run. The v0.4.0 release preserves the preceding data and tutorial unchanged. Fine-sampling results are written to `fine_sampling/`; they must be inspected before updating manuscript conclusions. The comparison uses initial 50, 100, 150 and 300 ps windows, without averaging across separate observation windows.

@@ -1,32 +1,40 @@
-"""Controlled comparison of fixed and lag-dependent origin lists."""
+"""Continuous survival: fixed origins on 60 ps versus native lifetime() on 30 ps."""
 from pathlib import Path
-import json
+import argparse,json,sys
 import numpy as np
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-OUT=Path(__file__).resolve().parent
-rng=np.random.default_rng(20261204);N=400;M=40;R=250;p=.2;lam=np.exp(-1/12)
-lags=np.unique(np.r_[np.arange(0,381,10),390,395,399]);values={k:[] for k in ['available','fixed_half','fixed_long']}
-for rep in range(R):
- h=np.zeros((N,M),dtype=bool);h[0]=rng.random(M)<p
- for t in range(1,N):h[t]=rng.random(M)<np.where(h[t-1],p+(1-p)*lam,p*(1-lam))
- for key,L in [('available',None),('fixed_half',200),('fixed_long',360)]:
-  curve=[]
-  for lag in lags:
-   if L is not None and lag>L:curve.append(np.nan);continue
-   count=N-lag if L is None else N-L
-   a=h[:count];den=a.sum();curve.append(np.logical_and(a,h[lag:lag+count]).sum()/den if den else np.nan)
-  values[key].append(curve)
-fig,axs=plt.subplots(1,3,figsize=(12,3.6)); colors=['C0','C1','C2'];labels=['All available origins at each lag','Fixed origins, L=N/2','Fixed origins, L=0.9N']
-report=dict(seed=20261204,frames=N,triplets=M,independent_records=R,p=p,correlation_scale_frames=12,notes='Independent stationary Markov triplets. SD across independent records, not confidence intervals. Fixed L=360 is diagnostic only and outside application half-window rule.',results={})
-for (key,arr),c,label in zip(values.items(),colors,labels):
- a=np.array(arr);valid=~np.isnan(a).all(axis=0);t=lags[valid];mean=a[:,valid].mean(0);sd=a[:,valid].std(0,ddof=1)
- axs[0].plot(t,mean,label=label,color=c);axs[0].fill_between(t,mean-sd,mean+sd,alpha=.12,color=c)
- count=N-t if key=='available' else np.full(len(t),N-(200 if key=='fixed_half' else 360));axs[1].plot(t,count,color=c,label=label);axs[2].plot(t,sd,color=c,label=label)
- report['results'][key]=dict(lags=t.tolist(),mean=mean.tolist(),SD=sd.tolist(),origins=count.tolist())
-axs[0].plot(lags,p+(1-p)*lam**lags,'k--',label='Population intermittent ACF');axs[0].set(xlabel='Lag (frames)',ylabel='Intermittent ACF',title='Mean ± record-to-record SD');axs[0].legend(fontsize=6)
-axs[1].set(xlabel='Lag (frames)',ylabel='Time origins',title='Number of contributing origins');axs[2].set(xlabel='Lag (frames)',ylabel='SD across independent records',title='Sampling variability')
-for ax in axs:ax.grid(alpha=.2)
-fig.tight_layout();fig.savefig(OUT/'origin_sampling.pdf');fig.savefig(OUT/'origin_sampling.png',dpi=200)
-(OUT/'origin_sampling_results.json').write_text(json.dumps(report,indent=2)+'\n')
+ROOT=Path(__file__).resolve().parents[1];OUT=Path(__file__).resolve().parent
+
+def calculate():
+ import MDAnalysis as mda
+ from MDAnalysis.analysis.hydrogenbonds.hbond_analysis import HydrogenBondAnalysis
+ sys.path.insert(0,str(ROOT))
+ from hbond_acf import compute_hbond_acf_from_frames,union_hbond_triplets
+ from hbond_acf_mdanalysis import frames_from_hbond_rows
+ top=ROOT/'water/inputs/system.top';traj=ROOT/'water/output_0p004ps/trajectory.dcd'
+ u=mda.Universe(str(top),str(traj),topology_format='ITP')
+ hba=HydrogenBondAnalysis(u,donors_sel='name OW',hydrogens_sel='name HW1 HW2',acceptors_sel='name OW',d_a_cutoff=3.5,d_h_a_angle_cutoff=150,update_selections=False).run(stop=15000,step=2)
+ print('Detection complete',len(hba.frames),'frames',flush=True)
+ dt=.008;frames=frames_from_hbond_rows(hba.results.hbonds,hba.frames);nshort=3750;L=nshort-1;spacing=125
+ app=compute_hbond_acf_from_frames(frames,triplets=union_hbond_triplets(frames),dt_ps=dt,sample_time_ps=L*dt,origin_spacing_ps=spacing*dt,lag_spacing_ps=dt,bond_type='continuous')
+ # The native method receives exactly the first half of the same contact record.
+ hba.frames=hba.frames[:nshort];last=hba.frames[-1];hba.results.hbonds=hba.results.hbonds[hba.results.hbonds[:,0]<=last]
+ native=hba.lifetime(tau_max=L,window_step=spacing,intermittency=0)
+ np.testing.assert_allclose(app['time_ps'],native[0]*dt,atol=1e-12,rtol=0)
+ np.savetxt(OUT/'origin_sampling_curves.csv',np.c_[app['time_ps'],app['acf'],native[1]],delimiter=',',header='lag_ps,application_fixed_60ps,native_lifetime_30ps',comments='')
+ report=dict(MDAnalysis=mda.__version__,system='520-water CHARMM-modified TIP3P, 300 K',source_trajectory=str(traj.relative_to(ROOT)),trajectory_frame_step=2,frame_spacing_ps=dt,application_record_frames=len(frames),native_record_frames=nshort,application_record_span_ps=(len(frames)-1)*dt,native_record_span_ps=(nshort-1)*dt,maximum_lag_ps=L*dt,origin_spacing_ps=1.,geometry='same HBA contact record: hydrogen-centred angle >150 degrees, D-A <=3.5 A',identity='triplets and H/A pairs equivalent for stable donor-H connectivity',convention='continuous, no gap tolerance',application_origins='fixed; count-pooling normalization; final eligible origin included',native_origins='lag-dependent; mean of per-origin fractions; native lifetime() window_step=125',max_abs_difference=float(np.max(abs(app['acf']-native[1]))),endpoint_application=float(app['acf'][-1]),endpoint_native=float(native[1,-1]),conclusion='Record duration, origin set and weighting differ. This is a comparison of stated conventions, not a controlled isolation of one effect or proof that either estimator is better. Long lags do not necessarily produce visible noise; continuous survival can be identically zero.',record_averaging=False,error_bands=False)
+ (OUT/'origin_sampling_results.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2),flush=True)
+
+def plot():
+ import matplotlib
+ matplotlib.use('Agg')
+ import matplotlib.pyplot as plt
+ d=np.loadtxt(OUT/'origin_sampling_curves.csv',delimiter=',',skiprows=1)
+ fig,ax=plt.subplots(figsize=(8,4))
+ ax.plot(d[:,0],d[:,1],label='Fixed-origin pooled ACF: 60 ps record',color='C0',lw=1.5)
+ ax.plot(d[:,0],d[:,2],'--',label='Native MDAnalysis lifetime(): 30 ps record',color='C1',lw=1.2)
+ ax.set(xlabel='Lag (ps)',ylabel='Continuous ACF',title='Same water trajectory, 0.008 ps frame spacing',xlim=(-.3,30.3))
+ ax.set_yscale('symlog',linthresh=1e-4);ax.set_ylim(-2.5e-5,1.1);ax.set_xticks(np.arange(0,31,5));ax.grid(alpha=.2);ax.legend(fontsize=8);fig.tight_layout();fig.savefig(OUT/'origin_sampling.pdf',bbox_inches='tight',pad_inches=.12);fig.savefig(OUT/'origin_sampling.png',dpi=220,bbox_inches='tight',pad_inches=.12)
+if __name__=='__main__':
+ parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--compute',action='store_true');args=parser.parse_args()
+ if args.compute:calculate()
+ else:plot()
