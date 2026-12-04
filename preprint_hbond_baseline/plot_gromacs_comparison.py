@@ -1,4 +1,4 @@
-"""Regenerate the geometric comparison figure from public result JSON."""
+"""Regenerate the geometric comparison figure from the native comparison summary."""
 from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
@@ -9,10 +9,9 @@ def make_triplet_comparison_figure() -> None:
     import json
     import numpy as np
     from matplotlib.patches import Arc
-    data = json.loads((OUT.parent / "validation/openmm_tip3p_1ns_results.json").read_text())
+    data = json.loads((OUT.parent / "validation/native_gromacs/summary.json").read_text())
     native = data["comparisons"]["native_mdanalysis"]
-    donor = data["comparisons"]["matched_gromacs_geometry"]
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.5))
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.5))
     ax = axes[0]
     d, h, a = np.array([0.,0.]), np.array([1.,0.]), np.array([2.8,1.4])
     ax.plot([d[0],h[0]],[d[1],h[1]],color="#34495e",lw=2)
@@ -27,25 +26,27 @@ def make_triplet_comparison_figure() -> None:
     ax.add_patch(Arc(h,.8,.8,theta1=theta,theta2=180,color="#3a7d44",lw=2))
     ax.text(.69,.13,r"$\alpha$",color="#f3722c",fontsize=14)
     ax.text(.95,.49,r"$\beta$",color="#3a7d44",fontsize=14)
-    ax.text(.1,-.75,r"Donor: $\alpha\leq30^\circ$"+"\n"+r"Hydrogen: $\beta>150^\circ$",fontsize=11)
-    ax.set_aspect("equal"); ax.set_xlim(-.3,3.2); ax.set_ylim(-1.,1.9); ax.axis("off")
+    ax.text(.1,-1.15,r"Donor: $\alpha\leq30^\circ$"+"\n"+r"Hydrogen: $\beta>150^\circ$",fontsize=11)
+    ax.set_aspect("equal"); ax.set_xlim(-.3,3.2); ax.set_ylim(-1.9,1.9); ax.axis("off")
     ax.set_title("a  Angle vertex defines the contact",loc="left",fontsize=11)
-    ax=axes[1]
-    ax.set_yscale('log')
-    for x, result in enumerate([native,donor]):
-        for offset, key, color in [(-.18,'gromacs_only','#34495e'),(.18,'mdanalysis_only','#f3722c')]:
-            count=result[key]
-            if count:
-                ax.bar(x+offset,count,width=.32,color=color,
-                       label=('GROMACS only' if key=='gromacs_only' else 'MDAnalysis only') if x==0 else None)
-            elif x==0:
-                ax.plot([],[],color=color,lw=8,label='MDAnalysis only')
-            ax.text(x+offset,max(1,count)*1.5,f'{count:,}',ha='center',fontsize=9)
-    ax.set_xticks([0,1],['Hydrogen-angle\ncomparison','Matched donor-angle\ncomparison'])
-    ax.set_ylim(.5,3e7);ax.set_ylabel('Source-specific events (log scale)')
-    ax.legend(frameon=False,fontsize=9)
-    ax.spines[["top","right"]].set_visible(False)
-    ax.set_title('b  Exact set differences; zero counts labeled',loc='left',fontsize=10)
+    ax = axes[1]
+    counts = [native['reference'], native['comparison']]
+    positions = [1, 0]
+    ax.barh(positions, counts, height=.5, color=['#34495e', '#f3722c'])
+    for y, count in zip(positions, counts):
+        ax.annotate(f'{count:,}', (count, y), xytext=(6, 0),
+                    textcoords='offset points', va='center', fontsize=10)
+    ax.set_yticks(positions, ['GROMACS', 'MDAnalysis'])
+    ax.set_xlim(0, max(counts)*1.3)
+    ax.set_ylim(-.65, 1.65)
+    ax.set_xticks([0, 2e6, 4e6, 6e6, 8e6, 10e6], ['0', '2', '4', '6', '8', '10'])
+    ax.set_xlabel('Detected frame–triplet events (millions)')
+    ax.text(0, -.25,
+            'All MDAnalysis events are shared;\n'
+            f"GROMACS detects {native['gromacs_only']:,} additional events.",
+            transform=ax.transAxes, fontsize=9, va='top')
+    ax.spines[['top', 'right']].set_visible(False)
+    ax.set_title('b  Total events under native definitions', loc='left', fontsize=10)
     fig.tight_layout()
     fig.savefig(OUT/"triplet_comparison.pdf",bbox_inches="tight")
     fig.savefig(OUT/"triplet_comparison.png",dpi=300,bbox_inches="tight")

@@ -19,56 +19,99 @@ Heriot-Watt University, Edinburgh EH14 4AS, United Kingdom\\
 \maketitle
 
 \begin{abstract}
-Hydrogen-bond analysis depends on topology connectivity, geometric definitions, contact identity, correlation convention and time sampling. This tutorial begins with native MDAnalysis hydrogen-bond detection and continuous survival through its \texttt{lifetime()} method. The workflow explains the difference between uninterrupted survival, gap-tolerant intermittency and endpoint-only intermittent correlation, and distinguishes maximum lag from observation-window length. A dedicated same-frame GROMACS comparison on 10,000 frames of a 520-water trajectory illustrates the importance of matching the angle vertex: native definitions give an event Jaccard score of 75.6114\%, whereas matched donor-centred geometry leaves two near-cutoff differences among 8,713,175 events. An optional extension provides explicit donor-angle selection, frame-resolved triplet export and a fixed-origin pooled estimator. Its continuous-survival calculation agrees with native MDAnalysis after origins and normalization are matched; neither estimator is presented as universally preferable. Water and cellulose provide worked examples of finite-lag analysis and sampling choices. The tutorial emphasizes reproducible definitions and interpretation rather than a new correlation theory or a generally superior estimator.
+Hydrogen-bond analysis depends on topology connectivity, geometric definitions, contact identity, correlation convention and time sampling. This practical tutorial uses native MDAnalysis for detection, triplet export, intermittent hydrogen-bond correlation and continuous survival. The two native correlation interfaces are distinguished explicitly: \texttt{HydrogenBondAutoCorrel} supplies continuous and intermittent calculations, whereas \texttt{HydrogenBondAnalysis.\allowbreak lifetime()} supplies continuous or gap-tolerant survival. Their distance definitions and sampling parameters also differ. A same-frame GROMACS comparison illustrates sensitivity to the angle vertex, rather than equivalence of native definitions. Synthetic coordinate records provide analytical and direct-count checks of the native correlation workflow. Fine-grid water and cellulose examples illustrate the distinction between intermittent correlation and uninterrupted survival and the influence of observation-record length. The contribution is a reproducible teaching workflow, without a new hydrogen-bond calculator, a superiority claim or an interpretation of correlations as mechanical strength.
 \end{abstract}
 
-\noindent\textbf{Highlights}
-\begin{itemize}
-\item Begins with native MDAnalysis detection and continuous survival analysis.
-\item Validates matched geometric definitions against GROMACS on identical frames.
-\item Distinguishes continuous survival, gap tolerance and endpoint recurrence.
-\item Explains lag limits, frame resolution and optional estimator choices.
-\end{itemize}
 \noindent\textbf{Keywords:} hydrogen bonds; molecular dynamics; tutorial; autocorrelation; MDAnalysis; GROMACS
 
 \section{Purpose and scope}
-The intermittent hydrogen-bond correlation and related kinetic analyses are established observables \cite{LuzarChandler1996,Luzar2000}. The tutorial teaches a practical sequence: loading connectivity, selecting atoms, defining contact geometry, choosing a correlation observable, and reporting sampling choices. Native MDAnalysis provides the starting workflow. Custom code is introduced only where a different angle convention or estimator is required. The contribution is reproducible instruction and geometric validation, not a new kinetic theory or a correction to MDAnalysis. A practical software gap motivates the optional endpoint-only estimator: native MDAnalysis \texttt{lifetime()} evaluates continuous or gap-tolerant survival, while GROMACS~2026.1 \texttt{gmx hbond} provides geometric analysis without an ACF option. The separate \texttt{gmx hbond-legacy} tool retains autocorrelation output through \texttt{-ac} \cite{GromacsHbondDocs,GromacsLegacy}.
+Hydrogen-bond correlations and their kinetic interpretation are established topics \cite{LuzarChandler1996,Luzar2000}. Reproducible analysis nevertheless requires choices about topology, atom selections, contact geometry, correlation convention and time sampling. The tutorial makes these choices explicit using native MDAnalysis~2.11.0 \cite{Gowers2016,MichaudAgrawal2011}. No separate detector or correlation estimator is required.
 
-\section{From topology to hydrogen-bond triplets}
-\subsection{Connectivity, selections, and angle definitions}
+Native MDAnalysis already implements both continuous and intermittent hydrogen-bond correlations through \texttt{HydrogenBondAutoCorrel} \cite{GowersCarbone2015,NativeAutoCorrel}. A separate interface, \texttt{HydrogenBondAnalysis.\allowbreak lifetime()}, calculates continuous and gap-tolerant survival \cite{MDAnalysisDocs,Smith2019}. Confusing these interfaces can obscure differences in both the observable and the contact geometry. The tutorial therefore describes each method before comparing results. GROMACS~2026.1 \texttt{gmx hbond} provides geometric analysis without an ACF option; its separate \texttt{hbond-legacy} tool retains autocorrelation output through \texttt{-ac} \cite{GromacsHbondDocs,GromacsLegacy}. This software distinction does not imply that MDAnalysis lacks an intermittent calculation.
 
-Topology and trajectory files are read with MDAnalysis \cite{Gowers2016,MichaudAgrawal2011,MDAnalysisDocs,Smith2019}. Atom selections explicitly define donors, hydrogens, and acceptors. For native hydrogen-bond analysis, leaving \texttt{donors\_sel=None} obtains donor--hydrogen pairs from topology bonds. Supplying an explicit native donor selection instead invokes distance-based donor--hydrogen pairing. The optional adapter uses a different explicit contract: each selected hydrogen has exactly one topology-bonded neighbour, which participates only if it matches the donor selection. Its selections and connectivity are fixed over the analysis interval, and missing connectivity is an input error.
+\section{Topology, selections and geometric definitions}
+\subsection{Connectivity and contact identity}
+The topology supplies atom identities and donor--hydrogen bonds, while the trajectory supplies matching coordinates and periodic boxes. GROMACS-format \texttt{system.top} files are read directly with \texttt{topology\_format="ITP"}; included force-field files must remain accessible. No ParmEd or PSF conversion is required. DCD and XTC are usable when their atom order matches the topology.
 
-For the OpenMM water example, the original GROMACS-format \texttt{system.top} is read directly with \texttt{topology\_format="ITP"}; its included force-field files must be accessible. The DCD or XTC supplies coordinates and box dimensions. No ParmEd or PSF conversion is required. Native topology atom names are \texttt{OW}, \texttt{HW1}, and \texttt{HW2}. Original trajectory frame indices are retained as zero-based labels, while exported atom indices are one-based. Empty frames remain represented. Selected frame times must be uniformly spaced, allowing for XTC timestamp precision; replacing inconsistent timing requires an explicit trusted spacing.
+Water selections are \texttt{name HW1 HW2} for hydrogens and \texttt{name OW} for acceptors. The native function \texttt{find\_hydrogen\_\allowbreak donors()} constructs a donor AtomGroup aligned with the hydrogens: entry $j$ in each group is a bonded pair. A water oxygen consequently occurs twice in the donor group. The example script checks that each selected hydrogen has exactly one bonded O/N neighbour. Other donor chemistry requires an appropriate selection and adaptation of that example check. For cellulose, \texttt{name HO*} selects hydroxyl hydrogens and \texttt{name O*} selects acceptors. Broad \texttt{name H*} selections also include carbon-bound hydrogens and are inappropriate here.
 
-Let $D$, $H$, and $A$ denote donor, hydrogen, and acceptor, and define
+An ordered donor, hydrogen and acceptor atom-index triple identifies a contact. Native survival methods track hydrogen--acceptor pairs; these identify the same contacts when each hydrogen retains one donor. With \texttt{HydrogenBondAnalysis}, leaving \texttt{donors\_sel=None} obtains pairs from topology bonds. Supplying an explicit donor selection instead invokes distance-based donor--hydrogen pairing; these are different connectivity choices.
+
+\subsection{Two native APIs use different distances}
+Let $D$, $H$ and $A$ denote donor, hydrogen and acceptor. The tutorial explicitly selects the following settings rather than relying on defaults:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Method & Distance & Angle \\
+\midrule
+\texttt{HydrogenBondAutoCorrel} & H--A $<2.5$~\AA & D--H--A $>150^\circ$ \\
+\texttt{HydrogenBondAnalysis} & D--A $\leq3.5$~\AA & D--H--A $>150^\circ$ \\
+GROMACS comparison & D--A $\leq3.5$~\AA & A--D--H $\leq30^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The native \texttt{HydrogenBondAnalysis} neighbour search also excludes D--A distances at or below 1~\AA. A hydrogen--acceptor cutoff must not be passed to that API as a donor--acceptor cutoff. Likewise, equal angle thresholds at different vertices do not describe the same geometry. If $\alpha=\angle ADH$ and $\beta=\angle DHA$, then $\alpha+\beta+\angle DAH=180^\circ$ for a nondegenerate triangle. Thus $\beta>150^\circ$ implies $\alpha<30^\circ$, whereas the converse need not hold. Both the distance pair and the angle vertex must be reported.
+
+\section{Intermittent hydrogen-bond correlation and continuous survival}
+\subsection{Definitions and normalization}
+Let $h_i(t)$ be one when contact $i$ satisfies the stated geometry at saved time $t$, and zero otherwise. For an origin $t_0$ containing $n(t_0)=\sum_i h_i(t_0)>0$ contacts, its intermittent fraction is
 \begin{equation}
-\alpha=\angle ADH, \qquad \beta=\angle DHA.
+c_{\mathrm{int}}(t_0,\tau)=
+\frac{\sum_i h_i(t_0)h_i(t_0+\tau)}{n(t_0)}.
+\label{eq:int}
 \end{equation}
-The angle vertices are the donor for $\alpha$ and the hydrogen for $\beta$. The default \texttt{hydrogen} mode uses the native MDAnalysis criterion $\beta>150^\circ$. The optional \texttt{donor} mode uses $\alpha\leq30^\circ$, matching the GROMACS angle convention \cite{GromacsHbondDocs}. Cutoffs are configurable. Both modes use MDAnalysis periodic distance and angle routines, topology-defined donor--hydrogen pairs, and a donor--acceptor cutoff of 3.5~\AA{} by default. The MDAnalysis neighbor search excludes distances at or below 1~\AA. The hydrogen-centered $\beta>150^\circ$ condition is the stricter angular condition: it implies $\alpha<30^\circ$, whereas the converse need not hold. For a nondegenerate triangle, $\alpha+\beta+\angle DAH=180^\circ$; therefore, $\alpha\leq30^\circ$ and $\beta>150^\circ$ are not equivalent criteria. Their near-complementary threshold values must not be interpreted as interchangeable definitions.
-
-\subsection{Frame-resolved data and identity}
-The ordered donor, hydrogen and acceptor atom-index triple defines a contact. Duplicate observations within one frame collapse to one presence value. All analysed frames, including frames with no detected hydrogen bonds, remain represented. The application's atom-index exports are one-based; trajectory frame labels retain zero-based source indices. This representation separates contact detection from the subsequent correlation calculation.
-
-\section{Choosing and calculating an ACF}
-\subsection{Intermittent and continuous definitions}
-The indicator $h_i(t)\in\{0,1\}$ denotes the presence of triplet $i$. The pooled intermittent ACF is
+Intermittent hydrogen-bond correlation measures whether the same initially present contact is present again at the later time, allowing it to break and reform in between. Its continuous counterpart on a saved-frame grid is
 \begin{equation}
-C_{\mathrm{int}}(\tau)=\frac{\sum_i\sum_{t_0\in\mathcal O}h_i(t_0)h_i(t_0+\tau)}{\sum_i\sum_{t_0\in\mathcal O}h_i(t_0)}.
-\label{eq:acf}
+c_{\mathrm{cont}}(t_0,\ell\Delta t)=
+\frac{\sum_i\prod_{k=0}^{\ell}h_i(t_0+k\Delta t)}{n(t_0)}.
+\label{eq:cont}
 \end{equation}
-It measures endpoint recurrence: a triplet may break and reform between endpoints. Pooling counts before division is different from averaging separately normalized per-origin fractions. For the continuous convention, the endpoint product is replaced by $\prod_{k=0}^{\ell}h_i(t_0+k\Delta t)$, where $\tau=\ell\Delta t$. Any observed break prevents that triplet from surviving for that origin; survival resets independently at each origin. Continuity is resolved only at analysed frames, so sparse saving can miss intervening breaks.
+Any observed break prevents survival for that origin. Native \texttt{HydrogenBondAutoCorrel.run()} averages these normalized per-run fractions over contributing native starting points. Later starting points can be truncated by the end of the record, so the contributing set can depend on time separation. This differs from pooling all initially present contact counts into a single denominator before division. The calculations here use the native convention throughout, without substituting a separate estimator. In all plots, \textit{Time (ps)} means the separation $\tau$ from the origin, not absolute simulation time.
 
-\subsection{Native MDAnalysis workflow}
-A topology with bonds and matching trajectory atom order is loaded first. For the water example, native topology names are OW, HW1 and HW2. Leaving the native donor selection unspecified allows the O--H bonds to define donor identity:
+\subsection{A compact runnable example}
+From the repository root, the existing public compact archive is obtained and analysed with
+\begin{verbatim}
+python -m pip install -r requirements.txt
+python examples/fetch_data.py quickstart
+python examples/native_autocorrelation.py
+\end{verbatim}
+The archive is approximately 8.6~MB. Its water example contains 300 frames at 0.1~ps spacing, nominally 30~ps. This small input demonstrates file handling and both native correlations; its coarse frame spacing does not establish temporal convergence of continuous survival. The essential native calls are
 \begin{verbatim}
 import MDAnalysis as mda
-from MDAnalysis.analysis.hydrogenbonds.hbond_analysis import (
-    HydrogenBondAnalysis,
+from MDAnalysis.analysis.hydrogenbonds.hbond_autocorrel import (
+    HydrogenBondAutoCorrel, find_hydrogen_donors,
 )
 u = mda.Universe("example_data/water/system.top",
                  "example_data/water/example.dcd",
                  topology_format="ITP")
+H = u.select_atoms("name HW1 HW2")
+A = u.select_atoms("name OW")
+D = find_hydrogen_donors(H)
+for kind in ("continuous", "intermittent"):
+    ac = HydrogenBondAutoCorrel(
+        u, hydrogens=H, donors=D, acceptors=A,
+        bond_type=kind, time_cut=None,
+        dist_crit=2.5, angle_crit=150, pbc=True,
+        sample_time=21*u.trajectory.dt,
+        nsamples=21, nruns=10,
+    )
+    ac.run()
+    time_ps = ac.solution["time"]
+    correlation = ac.solution["results"]
+\end{verbatim}
+The script additionally handles floating-point rounding in reader frame intervals, validates selections, and saves CSV output and metadata. It uses the native correlation results directly. No fit is needed to obtain the curves, and \texttt{solve()} is not called. A fitted decay time would require a justified model and fit-window sensitivity.
+
+\subsection{Gap-tolerant survival is a separate observable}
+In \texttt{HydrogenBondAnalysis.\allowbreak lifetime()}, \texttt{intermittency=0} requires uninterrupted presence. Positive \texttt{intermittency=k} fills absences of up to $k$ analysed frames before calculating survival. This is different from intermittent hydrogen-bond correlation in Eq.~\ref{eq:int}. For ON--OFF--OFF--ON, the intermittent fraction can count the final ON state. Gap-tolerant survival bridges the two-frame absence only when the tolerance is at least two frames.
+
+Gap-tolerant survival describes persistence of a bonding episode under a specified interruption tolerance; intermittent hydrogen-bond correlation measures whether a contact is present again at a later time, allowing intervening breaks. Neither directly measures bond energy or elastic modulus. The native \texttt{HydrogenBondAutoCorrel} examples use \texttt{time\_cut=None}, permitting unrestricted reformation in the intermittent calculation. A finite interruption cutoff would change that observable.
+
+\subsection{Native detection, export and survival analysis}
+The separate native detection interface is illustrated by
+\begin{verbatim}
+from MDAnalysis.analysis.hydrogenbonds.hbond_analysis import (
+    HydrogenBondAnalysis,
+)
 hba = HydrogenBondAnalysis(
     u, donors_sel=None, hydrogens_sel="name HW1 HW2",
     acceptors_sel="name OW", d_a_cutoff=3.5,
@@ -77,237 +120,113 @@ hba = HydrogenBondAnalysis(
 lags, survival = hba.lifetime(
     tau_max=20, window_step=1, intermittency=0,
 )
-lag_ps = lags * u.trajectory.dt
+time_ps = lags * u.trajectory.dt
 \end{verbatim}
-The compact public example contains 300 frames at 0.1~ps spacing, giving a nominal 30~ps record. Every stored frame is used (\texttt{step=1}); \texttt{tau\_max=20} means a 2~ps maximum lag and \texttt{window\_step=1} means 0.1~ps origin spacing. This small example demonstrates the API and file handling, not convergence of a high-resolution continuous lifetime. The fine-grid worked examples below use separately prepared 0.004~ps records. The compact data download and default script are
+The array \texttt{hba.results.hbonds} contains frame, donor, hydrogen, acceptor, distance and angle columns. Atom indices are zero-based; frames with no detected contacts have no rows. The runnable export example is
 \begin{verbatim}
-python examples/fetch_data.py quickstart
-python examples/native_mdanalysis.py
+python examples/native_mdanalysis.py \
+    --triplets-output results/native_hbonds.csv.gz
 \end{verbatim}
-The downloader retrieves the already published 8.6~MB v0.4.0 example archive and verifies its checksums. No private inputs or new data release are required for this quick start.
+Its continuous-survival curve is useful in its own right. It is not an exact cross-check of the preceding H--A-based calculation: the distance definitions and native starting-point conventions differ. Two curves should only be expected to agree after their geometry, contact identity, origin selection and normalization have been aligned.
 
-Native \texttt{hba.results.hbonds} contains source frame, donor, hydrogen, acceptor, distance and angle columns. Atom indices are zero-based and frames without detected contacts have no rows. The optional CLI export instead retains empty frames and uses one-based atom indices. Native \texttt{lifetime()} identifies contacts by hydrogen--acceptor pairs; this is equivalent to ordered triplets when each hydrogen retains one donor.
+\section{Frame spacing, starting points and maximum time}
+Frame spacing determines which interruptions can be observed. Every stored frame is used for continuous survival in these examples; sparse frames can miss breaks and increase apparent survival. Finer frames do not replace a longer observation record. The record length is the total analysed interval; the maximum time is the largest separation tested within that interval.
 
-\subsection{Choosing survival or recurrence}
-With \texttt{intermittency=0}, native \texttt{lifetime()} counts a contact only while it remains present at every analysed frame. Positive \texttt{intermittency} fills gaps no longer than the prescribed number of analysed frames before survival is evaluated. This gap-tolerant observable is not the endpoint-only intermittent correlation in Eq.~\ref{eq:acf}, which permits arbitrarily many intervening breaks. \textbf{Positive MDAnalysis intermittency is not a direct validation of endpoint-only intermittent correlation.} For the sequence ON--OFF--OFF--ON, endpoint recurrence counts the final ON state regardless of the gap. Native survival with a gap tolerance of one frame does not bridge the two-frame absence, whereas a tolerance of two frames does. Analytical predictions and a separate matrix calculation therefore validate the endpoint-only implementation; native MDAnalysis validates continuous survival; GROMACS validates geometric triplet detection. Gap-tolerant survival describes persistence of a bonding episode under a specified tolerance for brief interruptions, whereas endpoint-only intermittent correlation describes recurrence at a later time. Neither directly measures bond strength. The molecular comparison below uses continuous survival with zero gap tolerance; positive gap tolerance is illustrated by the discrete example and its regression test, rather than by a separate molecular curve. The required observable determines the method; its name alone is insufficient. When endpoint-only intermittent and continuous curves are compared directly, calculating both from the same detected triplets with the same origins and normalization avoids conflating the observable with estimator conventions. The optional implementation supports that paired calculation, with native \texttt{lifetime()} serving as a continuous-survival check. For continuous survival alone, the native method is sufficient.
-
-\subsection{Choosing frame spacing, origins and maximum lag}
-Frame spacing determines which interruptions can be observed; finer frames do not replace a longer record. Native continuous-survival examples use \texttt{step=1}, following the MDAnalysis recommendation to analyse every stored frame. Deliberate subsampling is a resolution test, not an equivalent substitute: over 0--2~ps, the 0.008~ps curves have areas 3.05\% higher for water and 5.48\% higher for cellulose than their 0.004~ps counterparts (\path{validation/frame_resolution.json}). These are truncated ACF areas on the specified records, not universal bond lifetimes. The requested origin spacings are common multiples of both grids; the automatically appended final origin can differ by one fine frame. Observation-window duration determines the total sampled interval. Maximum lag specifies the separation tested within it, while origin spacing controls how frequently starting frames are selected. Nearby origins are generally dependent.
-
-MDAnalysis exposes maximum lag through \texttt{tau\_max}. Restricting it to half a record is possible, but not mandatory. With $N$ analysed frames, lag $\ell$ has $N-\ell$ eligible origins before origin subsampling; a lag approaching $N-1$ can have only one. That loss of sampling can increase variability, but a noisy tail is not guaranteed. Maximum lag should be chosen for the question and supported by the available sampling rather than set automatically to the longest possible separation.
-
-\section{Optional extension: alternative geometry and a fixed-origin estimator}
-The companion tool is useful when donor-centred angles, an endpoint-only pooled intermittent estimator, explicit fixed origins, or a convenient frame-resolved export are needed. Standard hydrogen-centred detection and continuous survival do not require it. Native MDAnalysis uses more available origins at short lags and averages per-origin fractions. The optional estimator keeps the same origin set at all lags and pools counts, weighting origins by their initial bond populations. Neither is universally preferable. The half-window restriction is an implementation safeguard, not a uniquely available feature or a guarantee of accuracy.
-
-\subsection{Selecting the optional geometry and export}
-For example, the donor-centered mode is selected from the command line by
+For \texttt{HydrogenBondAutoCorrel}, \texttt{sample\_time} specifies the requested run duration, \texttt{nsamples} controls sampling within each run, and \texttt{nruns} controls the number of starting points. Native stop indices are exclusive. On a 0.1~ps grid, 21 analysed points cover separations 0 through 2~ps; the demonstration therefore requests 21 frame intervals as the exclusive-stop duration. The returned \texttt{solution["time"]} is the authoritative axis. The script's \texttt{--max-time-ps} option translates a desired maximum separation into native parameters, retaining every stored frame and recording actual start/stop indices and returned times. For example,
 \begin{verbatim}
-hbond-acf --topology system.top --trajectory trajectory.xtc \
-    --donors-sel 'name OW' --hydrogens-sel 'name HW1 HW2' \
-    --acceptors-sel 'name OW' \
-    --angle-definition donor --angle-cutoff-deg 30 \
-    --triplets-output triplets.tsv.gz
+python examples/native_autocorrelation.py \
+    --max-time-ps 5 --nruns 20
 \end{verbatim}
-An ACF is additionally requested with \texttt{--output}, \texttt{--bond-type}, and \texttt{--total-lag-window-ps}. Every CLI output has a JSON companion with package version, top-level input hashes and implementation hashes. Included force-field files are additionally covered by the portable archive manifest. The companions record the angle definition, resolved cutoff, atom selections, frame range, and spacing. The Python API exposes the same geometry choices:
-\begin{verbatim}
-from hbond_acf_mdanalysis import read_mdanalysis_frames
-from hbond_acf import compute_hbond_acf_from_frames
-from hbond_acf import union_hbond_triplets
+The distinct \texttt{lifetime()} interface exposes \texttt{tau\_max} in analysed frame steps and \texttt{window\_step} for origin spacing. Its native algorithm considers the origins available at each lag.
 
-frames, dt = read_mdanalysis_frames(
-    "system.top", "trajectory.xtc",
-    donors_sel="name OW", hydrogens_sel="name HW1 HW2",
-    acceptors_sel="name OW", angle_definition="donor",
-    angle_cutoff_deg=30, stop=100,
-)
-result = compute_hbond_acf_from_frames(
-    frames, triplets=union_hbond_triplets(frames), dt_ps=dt,
-    sample_time_ps=1.0, bond_type="intermittent",
-)
-\end{verbatim}
+MDAnalysis imposes no half-record maximum-time rule. Choosing a maximum separation below half the record is a possible sampling safeguard, not an accuracy guarantee. With $N$ analysed frames, only $N-\ell$ origins can support separation $\ell\Delta t$ even before origin subsampling. Near the end of a record, few starting points may contribute. Consequently a long-time tail can become more variable, although visible noise is not inevitable. Native \texttt{nruns} starting points are distributed through the record and later runs can be truncated; their averages do not constitute independent replicates.
 
-
-\subsection{Fixed origins, pooling and the half-window safeguard}
-For $N$ frames and maximum lag $L$ in frame steps, the application uses the same eligible origins $\mathcal O=\{0,\ldots,N-L-1\}$ at every reported lag, before any origin subsampling. Therefore each lag shares the same initial-state population and denominator. This convention deliberately gives up the additional short-lag origins to keep the origin set fixed. It is distinct from a valid alternative estimator that uses every available origin at each lag, with $N-\ell$ origins at lag $\ell$; values from the two conventions need not coincide in a finite record.
-
-The application requires $2L\leq N$, retaining at least $N/2$ eligible origins. This is an implementation safeguard, not a universal condition for a mathematically valid ACF, proof of independence, or a guarantee of small uncertainty. Origin spacing rounds to whole frames, and the last eligible origin is included. Lag spacing is rounded similarly, with the requested final lag retained. Many overlapping origins can still be statistically dependent.
-
-For example, 37,500 analysed water frames at 0.008~ps spacing constitute a nominal 300~ps record with a 299.992~ps first-to-last span. A maximum lag of 10~ps means $L=1250$ and 36,250 eligible origins before subsampling. The ACF tests separations up to 10~ps using observations across the record; it does not need to extend to the observation-window duration.
-
-\section{Validation strategy and results}
-The validation separates the observable and the stage of the workflow. A successful check of one component is not evidence for a different observable or for the physical convergence of a molecular trajectory.
-\begin{enumerate}
-\item Endpoint-only intermittent correlation is checked against known Markov-process predictions and a separate Boolean-matrix calculation using the same origins.
-\item Continuous saved-frame survival is checked against its analytical prediction and native MDAnalysis with no gap tolerance, matching origins and normalization when numerical equality is tested.
-\item Geometric triplet detection is checked independently against GROMACS on identical coordinates after matching the angle convention.
-\end{enumerate}
-
-\subsection{Endpoint-only intermittent correlation: analytical and matrix checks}
-Stationary two-state Markov triplets allow both ACF conventions to be checked against known curves. For stationary probabilities $p_i$ and persistence factors $\lambda_i$, their discrete-frame population forms are
-\begin{align}
-C_{\mathrm{int}}(\ell)&=\frac{\sum_i p_i[p_i+(1-p_i)\lambda_i^\ell]}{\sum_i p_i},\\
-C_{\mathrm{cont}}(\ell)&=\frac{\sum_i p_i[p_i+(1-p_i)\lambda_i]^\ell}{\sum_i p_i}.
-\end{align}
-The first expression predicts endpoint-only recurrence. The second predicts continuous survival at saved frames, not a continuous-time first-passage process. The two expressions validate their respective observables; they are not expected to equal each other. Application calculations for 300 independent records with $p=(0.2,0.5,0.8)$, correlation scales $(2,8,20)$ frames, $N=400$, $L=100$, and origin steps 1, 7 and 17 agree to the numerical test tolerance with a separate matrix calculation on the same origin lists. Pooled numerators and denominators agree with analytic curves within five estimated Monte Carlo standard errors at tested lags. This is an implementation check, not a simultaneous confidence band for molecular observations.
-
-
-These tests do not use positive MDAnalysis \texttt{intermittency} as an endpoint-only reference. The separate matrix calculation constructs the eligible origins and selected lags independently, without importing the application sampling helpers, and tests the resulting pooled curves; the analytical curves test the expected behaviour over independent generated records. The artificial histories are supplied to the application as ordinary frame-resolved triplet lists, without providing the switching probabilities to the estimator.
-
-\subsection{Continuous survival: native MDAnalysis checks}
-The continuous convention also passes the analytical and matrix checks above. Native MDAnalysis \texttt{lifetime(intermittency=0)} supplies an additional implementation comparison. Stable topology makes hydrogen--acceptor identity equivalent to ordered triplets in these examples. Exact numerical agreement is tested only after origins and normalization are matched; native defaults are also shown to distinguish a convention difference from a calculation error.
-
-\paragraph{Matched-origin and normalization check.}
-The matched-estimator check uses the first 30~ps of the fine-grid water trajectory: 7500 analysed frames at 0.004~ps spacing. Both calculations use the hydrogen-centred criterion, a 2~ps maximum lag and 1~ps origin spacing. A corresponding command is
-\begin{verbatim}
-hbond-acf --topology water/inputs/system.top \
- --trajectory water/output_0p004ps/trajectory.dcd \
- --donors-sel 'name OW' --hydrogens-sel 'name HW1 HW2' \
- --acceptors-sel 'name OW' --angle-definition hydrogen \
- --stop-frame 7500 --frame-step 1 --bond-type continuous \
- --total-lag-window-ps 2 --origin-spacing-ps 1 \
- --output water_continuous.dat
-python validation/validate_lifetime.py
-\end{verbatim}
-The comparison calls MDAnalysis~2.11.0 \texttt{lifetime(intermittency=0)} on the same contact records. The native and pooled curves may differ because their origin sets and weighting differ; the measured difference is recorded in \path{validation/lifetime_comparison/results.json}. Restricting the native per-origin survival fractions to the application origin list and weighting them by initial bond counts reproduces the application curve exactly in this test (tolerance $10^{-12}$). Stable donor--hydrogen connectivity makes the native hydrogen--acceptor identity and ordered-triplet identity equivalent for these records. A 12-frame synthetic case with one permanent contact and one alternating contact retains two contacts per frame: both native and application curves are exactly $(1,0.5,0.5,0.5,0.5)$ through lag four. These checks validate the shared continuous-survival operation and explain the effect of different estimator conventions.
-
-\begin{figure}[ht]
-\centering\includegraphics[width=0.88\textwidth]{continuous_lifetime.pdf}
-\caption{Continuous saved-frame survival from the first 30~ps water record at 0.004~ps frame spacing, analysed with \texttt{step=1}. All curves use the same hydrogen-centred geometry, contact identity, 1~ps requested origin spacing and 2~ps maximum lag. Lag time is linear and the vertical axis is logarithmic; only the first 0.8~ps of the 2~ps calculation is shown. The dotted curve shows MDAnalysis per-origin fractions after matching the application origins and pooling. It overlaps the application curve. This validates the shared survival operation without claiming that native estimator defaults are identical.}
-\end{figure}
-
-\subsection{Geometric triplet detection: dedicated GROMACS comparison}
-The application reads GROMACS-readable topologies and trajectories through MDAnalysis, but does not read NDX hydrogen-bond records. For validation only, a separate reader converts GROMACS per-frame records to triplet sets. The comparison tests geometry and identity, not equivalence of the tools' ACF estimators.
-\paragraph{Same-frame water triplet comparison.} The geometric benchmark used 520 CHARMM-modified TIP3P waters (1560 atoms) from an OpenMM trajectory, with 10,000 frames at 0.1~ps spacing (a nominal 1~ns record). The periodic cubic box length was approximately 24.913~\AA. The source DCD was converted to XTC with three decimal places in nm; the maximum sampled coordinate difference was approximately 0.005~\AA. Both tools analyzed this same XTC, so their comparison does not mix compressed and uncompressed coordinates. The source topology provided 1040 O--H bonds in matching atom order. A zero-step GROMACS \texttt{grompp} preprocessing step created an analysis TPR from \texttt{system.top} and \texttt{system.gro}; no GROMACS dynamics were run.
-
-GROMACS~2026.1 (mixed precision) used identical all-water reference and target selections, oxygen donor/acceptor elements, periodic boundaries, a 0.35~nm donor--acceptor cutoff, and a $30^\circ$ donor-centered angle threshold. The post-2024 implementation was invoked as follows \cite{GromacsHbondDocs,Gorelov2024}:
-\begin{verbatim}
-gmx hbond -s analysis.tpr -f trajectory.xtc \
-    -r all -t all -cutoff 0.35 -hbr 0.35 -hba 30 \
-    -de O -ae O -pf -nom
-\end{verbatim}
-This listing matches the recorded command. Periodic boundaries are enabled by default. GROMACS makes molecules whole by default (\texttt{-rmpbc}); MDAnalysis evaluates minimum-image distances and angles on the stored coordinates. Molecule-unwrapping equivalence was not independently tested. The versioned GROMACS 2026.1 source rejects a pair when its donor--acceptor norm exceeds the distance cutoff and accepts its donor angle when the degree value is at most the angle cutoff; these inequalities match the nominal donor-mode criterion, without implying identical arithmetic \cite{GromacsSource}. MDAnalysis~2.11.0 used the same coordinates, topology connectivity, and donor--acceptor cutoff, with either its default $150^\circ$ hydrogen-centered threshold or the optional $30^\circ$ donor-centered threshold. Exact events are pairs of frame number and ordered atom triplet. For event sets $E_G$ and $E_M$, the pooled event Jaccard score is
+\section{Checks of the documented workflow}
+\subsection{Synthetic coordinate histories and analytical predictions}
+The synthetic demonstration concerns native \texttt{HydrogenBondAutoCorrel}, rather than validation of a separate calculator. Independent binary contacts are generated with long-run ON probability $p$. At each step, a state is retained with probability $\lambda$; otherwise a fresh ON state is drawn with probability $p$. Initial states are drawn from that same stationary distribution. Then
 \begin{equation}
-J_{\mathrm{event}}=\frac{|E_G\cap E_M|}{|E_G\cup E_M|}.
+P(\mathrm{ON\ next}\mid\mathrm{ON\ now})
+=\lambda+(1-\lambda)p,
 \end{equation}
-This pools events across frames; it is not an unweighted average of framewise Jaccard scores. A separate unique-triplet score ignores when each triplet occurred.
+and the analytical predictions at integer separation $\ell$ are
+\begin{equation}
+C_{\mathrm{int}}(\ell)=p+(1-p)\lambda^\ell,
+\qquad
+C_{\mathrm{cont}}(\ell)=[\lambda+(1-\lambda)p]^\ell.
+\end{equation}
+These expressions are properties of the artificial switching model, not fitted molecular kinetics or an additional reference estimator for the molecular figures.
 
-\begin{table}[ht]
-\centering
-\caption{Exact event comparison on the same 10,000 XTC frames. GROMACS reports 8,713,173 events under its donor-centered criterion. Shared events are intersections with that reference.}
-\label{tab:triplets}
-\scriptsize
-\begin{tabular}{lrrrrr}
-\toprule
-Criterion & Events & Shared & Unique triplets & $J_{\mathrm{event}}$ (\%) & Identical frames \\
-\midrule
-GROMACS reference & 8,713,173 & 8,713,173 & 382,534 & 100 & 10,000/10,000 \\
-Hydrogen, $\beta>150^\circ$ & 6,588,154 & 6,588,154 & 353,523 & 75.61 & 0/10,000 \\
-Donor, $\alpha\leq30^\circ$ & 8,713,175 & 8,713,173 & 382,534 & $>99.9999$ & 9,998/10,000 \\
-\bottomrule
-\end{tabular}
-\end{table}
+The script \path{preprint_hbond_baseline/validate_markov.py} converts each history into coordinates for spatially separated O--H$\cdots$O contacts. ON configurations satisfy the stated native geometry and OFF configurations fail its H--A distance cutoff. Native MDAnalysis then detects and correlates these coordinates with one origin at frame zero. A separate direct count of the known binary history checks the same origin without importing a detector, correlation routine or origin-selection helper from repository calculation code.
 
-All default MDAnalysis events appear in GROMACS, while GROMACS contains 2,125,019 additional events under its donor-angle definition. The matched donor-angle calculation instead differs by two events. It reproduces the full GROMACS unique-triplet pool of 382,534 triplets exactly; the default hydrogen-angle pool contains 353,523 triplets, giving a unique-triplet Jaccard score of 92.4161\%. The matched-geometry calculation and donor-angle option use the same MDAnalysis distance routines. Their agreement on all 10,000 frames is a regression check, not an independent implementation; GROMACS is the independent reference.
+For $p=0.2,0.5,0.8$, $\lambda=0.9$, 40 independent contacts per record and 100 independent records per case, the native means agree with the analytical curves within five record-based standard errors plus a $2\times10^{-7}$ numerical tolerance at every tested separation. The maximum discrepancy from direct counting is below $3\times10^{-8}$, consistent with native float32 output precision. The script records its fixed seed and numerical results in \path{markov_results.json}. Small deterministic tests additionally check the ON--OFF--OFF--ON distinction and the maximum-time parameter translation. These exercises explain the API and definitions; they do not establish convergence for molecular trajectories.
 
-The residual donor-mode differences are close to threshold boundaries: frame 2505, triplet $(304,306,1303)$, has a recomputed D--A distance of approximately 3.50000011~\AA; frame 3364, triplet $(1255,1257,1186)$, has $\alpha\approx29.9999433^\circ$. Frame numbers are zero-based and atom indices one-based. Both events are retained by the MDAnalysis donor-mode calculation and absent from GROMACS. The first event is retained by the actual full MDAnalysis candidate search, which reports 3.49999997~\AA, whereas the later \texttt{calc\_bonds} recomputation gives 3.50000011~\AA. A single-pair search can select a different search method and reject it. Direct float32 and float64 recomputations and both query sizes are recorded in \path{validation/boundary_diagnostics.json}; they diagnose numerical sensitivity but do not emulate every compiled GROMACS operation. Their proximity to the cutoffs is consistent with floating-point boundary effects; bitwise identity is not claimed. These results support geometric agreement for the tested water system after aligning definitions. They do not establish ACF agreement between tools or validate other molecular systems.
+\subsection{GROMACS comparison: geometric sensitivity on identical frames}
+The benchmark uses 520 CHARMM-modified TIP3P waters, 1560 atoms and 10,000 frames at 0.1~ps spacing. Both tools analyse the same XTC frames, topology ordering, oxygen donor/acceptor selection and 3.5~\AA{} D--A cutoff. GROMACS~2026.1 \texttt{gmx hbond -pf -nom} retains frame-resolved hydrogen identity. Native MDAnalysis \texttt{HydrogenBondAnalysis} uses topology bonds with \texttt{donors\_sel=None}. Their native angle vertices differ as specified above \cite{GromacsHbondDocs,GromacsSource}.
+
+The recorded native-geometry comparison gives 8,713,173 GROMACS frame--triplet events and 6,588,154 MDAnalysis events, all shared. Their event Jaccard score is 75.6114\%; GROMACS reports 2,125,019 additional events under its broader donor-angle criterion. Thus MDAnalysis finds approximately 24.39\% fewer events under the stated definitions. These are frame--contact observations, not counts of statistically independent contacts. The result illustrates why geometry must be stated; it is not evidence of an incorrect detector. The comparison does not establish cross-program ACF equivalence.
 
 \begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{triplet_comparison.pdf}
-\caption{Angle definitions and geometric validation. Left: $\alpha$ is measured at the donor and $\beta$ at the hydrogen, so their customary cutoffs define different contact sets. Right: source-specific event counts for the native hydrogen-angle and matched donor-angle comparisons on a logarithmic scale. Zero counts are annotated near the lower plotting bound without a positive bar. The two donor-mode residuals are visible; exact totals are in Table~\ref{tab:triplets}.}
-\label{fig:triplets}
+\centering\includegraphics[width=\textwidth]{triplet_comparison.pdf}
+\caption{Angle definitions and native geometric comparison on identical water frames. Left: the GROMACS angle $\alpha$ has its vertex at the donor, whereas the MDAnalysis angle $\beta$ has its vertex at the hydrogen. Right: total detected frame--triplet events on a linear scale. GROMACS reports 8,713,173 events and MDAnalysis 6,588,154. All MDAnalysis events are shared; GROMACS detects 2,125,019 additional events under its broader angle criterion. This comparison concerns the D--A-based detector, not the H--A-based correlation geometry.}
 \end{figure}
 
-\paragraph{Coordinate-compression check.} A separate run used the same \texttt{system.top}, selections, topology bonds, and default hydrogen-angle detector on all 10,000 DCD and XTC frames. DCD yielded 6,588,608 events and XTC 6,588,154, a net decrease of 454. Exact event sets, however, contained 29,415 DCD-only and 28,961 XTC-only events: 58,376 changed frame--triplet events in total, with 6,559,193 shared events. Only 31 frames had identical event sets. Thus a net count difference substantially understates compression-induced contact changes. These values concern the tested compression precision and geometric cutoffs, not a universal XTC error rate. Giving both tools the identical XTC avoids this confound in Table~\ref{tab:triplets}. The script and totals are in \path{validation/compare_compression.py} and \path{validation/compression_comparison.json}.
+The reproduction script \path{validation/compare_gromacs.py} calls native \texttt{HydrogenBondAnalysis} and checks parsed reference frame numbers, times and counts. Results are written separately to \path{validation/native_gromacs/}. The reference-file reader performs no contact detection. Full commands are in \path{validation/README.md}. Comparing both tools on identical XTC coordinates avoids mixing different coordinate representations; compression can otherwise move contacts across geometric boundaries.
 
-\paragraph{Simulation provenance.} The input derives from an OpenMM~8.6.1 CUDA mixed-precision NVT run at 300~K \cite{OpenMM}. The CHARMM36 July 2022 distribution supplied CHARMM-modified TIP3P water parameters \cite{CharmmWater}. LangevinMiddle integration used a 2~fs step, a friction coefficient of 5~ps$^{-1}$ for 20~ps of thermalization and 1~ps$^{-1}$ thereafter, and a constraint tolerance of $10^{-5}$. All three internal water distances were constrained (1560 constraints); a center-of-mass motion remover was present and no barostat acted during NVT. Electrostatics used PME with tolerance $10^{-6}$ and a 1.2~nm real-space cutoff; Lennard--Jones forces were switched between 1.0 and 1.2~nm. The cubic volume was set from the mean of three precursor NPT volume averages over 2--5~ns. Fresh water coordinates were packed at that volume and energy-minimized with a 10~kJ~mol$^{-1}$~nm$^{-1}$ tolerance and at most 5000 iterations before thermalization. The 5~ns NVT record began after thermalization with a reset time origin; this benchmark uses its first 1~ns without a further equilibration discard. Its purpose is cross-tool geometric validation on identical coordinates, not a determination of equilibrium water properties. The seed was 840251. Source settings and sample-frame mapping are recorded in \path{validation/simulation_provenance.json}; coordinates and boxes at source frames 0, 4999, and 9999 match the local DCD exactly, and timing agrees within DCD header precision.
+The benchmark derives from an OpenMM~8.6.1 NVT run at 300~K with CHARMM36 July~2022 water parameters \cite{OpenMM,CharmmWater}. LangevinMiddle integration used a 2~fs timestep, constrained water geometry, PME electrostatics with a 1.2~nm real-space cutoff and Lennard--Jones switching between 1.0 and 1.2~nm. The benchmark is the first 1~ns of the source production record. Its purpose is geometric comparison, not determination of equilibrium water properties. Detailed thermostat, equilibration, box and source-frame provenance is preserved in \path{validation/simulation_provenance.json}.
 
-
-\section{Worked molecular examples and comparisons}
-\subsection{Endpoint recurrence versus uninterrupted survival}
-The first 30~ps of each fine-grid record provide a direct comparison using the same detected triplets, hydrogen-centred geometry, fixed origins, pooled normalization, 1~ps origin spacing and 2~ps maximum lag for both ACF conventions. All stored frames are analysed at 0.004~ps spacing. Intermittent recurrence permits a triplet to break and reform; continuous survival requires presence at every saved frame. The two curves can therefore differ even when the detector and estimator controls are otherwise identical. The script \path{examples/compare_acf_conventions.py} regenerates this comparison.
+\section{Worked water and cellulose examples}
+\subsection{Continuous survival versus intermittent hydrogen-bond correlation}
+Both curves in each molecular panel are computed by native \texttt{HydrogenBondAutoCorrel} using the same selections, H--A $<2.5$~\AA{}, D--H--A $>150^\circ$, periodic treatment and starting-point parameters. The first nominal 30~ps of each record are analysed at the full saved resolution of 0.004~ps, with 30 native starting points and a 2~ps maximum separation. The only changed correlation setting is \texttt{bond\_type}. The script \path{examples/compare_acf_conventions.py} regenerates the results.
 
 \begin{figure}[ht]
 \centering\includegraphics[width=\textwidth]{acf_conventions.pdf}
-\caption{Endpoint-only intermittent and continuous ACFs on identical native MDAnalysis triplet records from the first 30~ps of water and cellulose production. Both conventions use the same 0.004~ps frame grid, fixed origin list and pooled normalization. The only changed calculation setting is the correlation convention. These are single-record illustrative curves, without uncertainty bands or a mechanical-strength interpretation.}
+\caption{Native intermittent and continuous correlations for water and cellulose using the first 30~ps of each trajectory at 0.004~ps frame spacing. Both curves use identical H--A distance and hydrogen-centred angle criteria and the same native sampling controls. Continuous survival requires uninterrupted presence; intermittent correlation permits intervening breaks and reformation. Native averaging over starting points remains part of each calculation. There is no averaging over separate trajectory windows, no uncertainty band and no mechanical-strength interpretation.}
 \end{figure}
 
-\subsection{Water and dry cellulose records}
-A separate 300~ps OpenMM CPU continuation of the same 520-water model at 300~K provides 75,000 frames at 0.004~ps spacing. The worked-example curves select every second frame, giving a 0.008~ps analysis grid. It starts from the saved source NVT endpoint with retained positions and velocities, a fresh integrator random seed, and a reset output clock. It is distinct from the 1~ns geometric benchmark above.
+\subsection{Simulation records and observation-length sensitivity}
+The water record is a separate 300~ps OpenMM CPU continuation of the same 520-water model at 300~K, comprising 75,000 frames saved every 0.004~ps. It starts from the saved source NVT endpoint with retained positions and velocities, a fresh integrator seed and a reset output clock. It is distinct from the 1~ns GROMACS geometry benchmark.
 
-The cellulose example contains 32 finite DP8 chains, each comprising eight glucose residues (four cellobiose units), for 256 residues and 5472 atoms. An initially aligned I$\beta$ structure was generated with CelluloseForge and CHARMM36. The preparation uses the 21-stage temperature/pressure schedule copied from the source hydrogel workflow, followed by 2~ns NPT equilibration at 600~K and 1~bar and a separate 300~ps NPT production continuation. GROMACS~2026.1 uses an unconstrained 1~fs timestep, PME cutoff 1.2~nm, and a CHARMM36 Lennard--Jones force switch from 1.0 to 1.2~nm without dispersion correction. The extra NPT stage generates 600~K velocities; production continues its checkpoint without regeneration. Production coordinates are saved every 0.004~ps and analysed every second frame (0.008~ps). This fixed-topology high-temperature example does not represent chemical degradation or establish an equilibrated amorphous material. Inputs, source hashes, schedule and adaptations are recorded under \texttt{cellulose/}.
+The dry cellulose example contains 32 finite DP8 chains, eight glucose residues (four cellobiose units) per chain, 256 residues and 5472 atoms. An initially aligned I$\beta$ structure was generated with CelluloseForge and CHARMM36. Preparation follows the 21-stage temperature/pressure schedule copied from the source hydrogel workflow, then 2~ns NPT equilibration at 600~K and 1~bar, and a separate 300~ps production continuation. GROMACS~2026.1 uses an unconstrained 1~fs timestep, PME with a 1.2~nm cutoff and a CHARMM36 Lennard--Jones force switch from 1.0 to 1.2~nm without dispersion correction. Production continues the equilibrated checkpoint without velocity regeneration and saves coordinates every 0.004~ps. The fixed topology does not describe chemical degradation or establish an equilibrated amorphous material. Inputs, schedule and adaptations are recorded under \texttt{cellulose/}.
 
-The native cellulose example uses \texttt{name HO*} for the hydroxyl hydrogens and verifies that each selected hydrogen has exactly one oxygen neighbour. A broad \texttt{name H*} selection is unsafe with native topology-based donor assignment because it also selects carbon-bound hydrogens; explicit chemically appropriate hydrogen selections are required. The optional adapter's donor selection excludes carbon donors in the existing endpoint-ACF example.
-
-Both worked examples use the donor-centred $30^\circ$ criterion and 3.5~\AA{} distance cutoff. Water selections are \texttt{name OW}, \texttt{name HW1 HW2}, and \texttt{name OW}; cellulose uses \texttt{name O*}, \texttt{name H*}, and \texttt{name O*}, with donor--hydrogen assignment restricted by topology connectivity. The systems differ in chemistry and temperature and are not a controlled temperature comparison.
-
-\subsection{Observation windows and finite-lag interpretation}
-Both systems use initial observation windows of 50, 100, 150 and 300~ps. Water uses a maximum lag of 10~ps and origin spacing 0.504~ps; cellulose uses a maximum lag of 20~ps and origin spacing 1~ps. Lag spacing is 0.008~ps for both. The origin spacings are exact multiples of both the 0.004 and 0.008~ps grids. One initial window is used at each length: all windows begin at the first analysed frame. Each curve retains the pooled time-origin averaging defined in Eq.~\ref{eq:acf}; curves are not averaged across separate trajectory windows. At most one unpaired endpoint frame is omitted. Nominal window durations differ by one frame interval from their first-to-last spans.
-
-The intermittent endpoint values range from approximately 0.01871 to 0.01956 across the initial water windows and 0.26562 to 0.27418 across the initial cellulose windows. These values describe sensitivity to the length of the initial observation window. The nested windows overlap and are not independent replicates; no uncertainty bands are estimated in this illustration. Variation along lag includes physical decay and is not itself an uncertainty estimate. A smooth tail does not establish a long-time plateau.
+Initial records of nominal length 50, 100, 150 and 300~ps are analysed separately, all beginning at the first frame. Water uses a 10~ps maximum separation and cellulose 20~ps; both retain the full 0.004~ps grid and 30 native starting points per record. There is no averaging across separate observation windows. The native starting-point schedule changes when the record length changes, so these curves illustrate sensitivity to the complete sampling configuration rather than isolating record duration at a fixed list of origins. Nominal record lengths differ by one frame interval from their first-to-last spans. The overlapping initial records are not independent replicates and supply no uncertainty estimate.
 
 \begin{figure}[ht]
 \centering\includegraphics[width=\textwidth]{tutorial_acfs.pdf}
-\caption{Intermittent ACF worked examples. Each curve uses the first indicated duration of the trajectory, with pooled averaging over time origins within that window. No averaging across separate trajectory windows or shaded uncertainty bands is used. Water uses a logarithmic vertical axis to resolve its lower tail; cellulose uses a linear vertical axis from zero to one. Lag time is linear in both panels. The nested windows are not independent replicates, and a smooth tail does not establish a long-time plateau. These different molecular systems are workflow examples, not a controlled comparison of temperature or mechanical response.}
+\caption{Native intermittent ACFs using the first indicated duration of each fine-grid trajectory. Native averaging over starting points occurs within each curve; curves are not averaged over separate trajectory windows. Water has a logarithmic vertical axis, cellulose a linear vertical axis from zero to one, and both have a linear time axis. The nested records are not independent replicates. Smooth tails do not establish a long-time plateau. The systems are workflow examples, not a controlled temperature or mechanical-response comparison.}
 \end{figure}
 
-\section{Limitations and reporting checklist}
-\subsection{Practical limitations}
-The geometric cross-tool validation is limited to rigid three-site water with oxygen donors and acceptors in a cubic box. It does not validate every cellulose contact, flexible molecule or box geometry. Coordinate compression and floating-point thresholds can change borderline events. Missing connectivity is an input error. Sparse frames can miss interruptions in continuous survival. The Boolean-matrix implementation can require substantial memory; the 10,000-frame donor-mode water pool alone requires approximately 3.83~GB before working arrays and retained triplets. Shorter windows or chunked detection can reduce working memory, but scientific sampling choices should be reported separately from computational convenience.
+\section{Limitations and reporting}
+The geometric comparison covers one rigid three-site water system and does not validate all cellulose contacts, flexible molecules or cell geometries. Coordinate precision and threshold boundaries can alter event membership. Missing or unsuitable topology connectivity and overbroad selections can change donor identity. Frame spacing limits the observable interruptions. Native coordinate loading and distance calculations require memory; trajectory format support does not imply unrestricted scalability.
 
-A fixed origin set and the half-window rule do not eliminate dependence between nearby origins or slow drift. Structural and thermodynamic diagnostics and repeated comparisons over observation-window lengths provide checks for these effects. Appropriate independent trajectories or sufficiently long temporal blocks are needed for uncertainty assessment; individual coupled triplets cannot be treated as independent replicates. A finite record cannot exclude dynamics slower than its duration. Fit-based decay times require a justified model and fit-window sensitivity; a fit that imposes a plateau does not independently demonstrate that plateau.
+A half-record maximum-time choice does not remove temporal dependence or slow drift. Temperature, energy and contact statistics should be checked for systematic drift before physical comparison. Stability across observation lengths supports reproducibility but cannot exclude processes slower than the entire record. Independent simulations or sufficiently long temporal blocks are needed for uncertainty assessment; coupled contacts are not independent replicates. A smooth tail and a fitted plateau do not establish an infinite-time limit.
 
-\subsection{Minimum reporting checklist}
-\begin{enumerate}
-\item The analysis identifies the topology, trajectory, atom ordering, connectivity source and selections.
-\item The geometric specification includes the distance cutoff, angle vertex, inequality and cutoff, periodic treatment and triplet identity.
-\item The correlation specification states the intermittent or continuous convention and the estimator's pooling normalization.
-\item The sampling specification includes the first and last analysed frames, frame interval, observation-window span, maximum lag, eligible origin rule, origin spacing and lag spacing.
-\item The validation includes window-length sensitivity and an uncertainty assessment appropriate to temporal dependence and the proposed comparison.
-\item The interpretation describes finite-lag results without treating a tail as a demonstrated long-time limit or an ACF as bond energy or mechanical strength.
-\end{enumerate}
+A reproducible report states topology and trajectory identifiers, atom ordering, connectivity, selections, distance pair and cutoff, angle vertex and inequality, periodic treatment, native API and software version. It also reports frame spacing, analysed interval, maximum separation, starting-point and within-run sampling controls, and whether interruptions are permitted. Interpretation remains at the level of finite-time intermittent correlation or continuous survival unless additional evidence supports an energetic or mechanical claim.
 
 \section{Resources and reproducibility}
-The public repository is \url{https://github.com/askforarun/hbond-acf}. Prepared release v0.5.0 contains exact 300~ps water and cellulose records saved every 0.004~ps, relative topology includes, simulation provenance and SHA256 manifests. Separate water and cellulose archives are approximately 1.2 and 1.5~GB. A third archive contains the 10,000-frame same-XTC GROMACS benchmark and reference triplets. Public upload of these new archives is pending; the fine-grid download commands below become usable after release publication. Local verification uses the downloader's \texttt{--archive} and \texttt{--checksums} options with the prepared files. The v0.4.0 data remain historical coarse-grid examples and are not the inputs for the current figures. No archival DOI is claimed.
+The repository is \url{https://github.com/askforarun/hbond-acf}. The accompanying scripts call native MDAnalysis, export numerical results and draw figures. NumPy and Matplotlib provide supporting array operations and plotting \cite{NumPy,Matplotlib}. No PyPI package is required.
 
-From a fresh checkout, the following commands install the dependencies and run the compact public example and its validation:
-\begin{verbatim}
-python -m pip install -e '.[dev]'
-python examples/fetch_data.py quickstart
-python examples/native_mdanalysis.py
-python validation/validate_lifetime.py
-python preprint_hbond_baseline/validate_markov.py
-python test_hbond_acf.py
-\end{verbatim}
-The default native and validation scripts use the same published 300-frame, 0.1~ps example with \texttt{step=1}, a 2~ps maximum lag and every eligible origin. The default validation results are written to \texttt{validation/lifetime\_quickstart/}, separately from the advanced fine-grid figure inputs. Archive and per-file hashes are checked, and conflicting local files are not overwritten.
+The already public v0.4.0 compact archive supports the runnable quick start. The full 300~ps water and cellulose records at 0.004~ps spacing are prepared locally with portable topology includes and SHA256 manifests; public upload remains pending. These larger archives are approximately 1.2 and 1.5~GB. Historical coarse-grid outputs are not the native fine-grid figure inputs. No archival DOI or new data publication is claimed.
 
-Both molecular comparisons and all current figures can be regenerated by
+With the appropriate fine-grid coordinates present locally, the molecular results and figures are regenerated by
 \begin{verbatim}
-python examples/fetch_data.py water
-python examples/fetch_data.py cellulose
-python validation/validate_lifetime.py \
-  --topology water/inputs/system.top \
-  --trajectory water/output_0p004ps/trajectory.dcd \
-  --frame-step 1 --stop-frame 7500 --tau-max 500 \
-  --origin-step 250 --output-dir validation/lifetime_comparison
 python examples/compare_acf_conventions.py water
 python examples/compare_acf_conventions.py cellulose
-python preprint_hbond_baseline/plot_acf_conventions.py
-python preprint_hbond_baseline/plot_continuous_lifetime.py
-python preprint_hbond_baseline/plot_gromacs_comparison.py
 python analysis/fine_sampling/analyze.py water
 python analysis/fine_sampling/analyze.py cellulose
+python preprint_hbond_baseline/plot_acf_conventions.py
 python preprint_hbond_baseline/plot_tutorial_acfs.py
+python validation/compare_gromacs.py
+python preprint_hbond_baseline/plot_gromacs_comparison.py
 \end{verbatim}
-The plot scripts redraw numerical outputs; the preceding analysis scripts regenerate those outputs from the public coordinates. The paired calculation uses the first 30~ps without frame skipping. Full-record fine-sampling analyses may require substantial memory; their recorded batch requests use 64~GB. The GROMACS figure reads public comparison totals; regenerating those totals additionally requires \texttt{python examples/fetch\_data.py gromacs}, GROMACS~2026.1, and the preprocessing and comparison commands in \path{validation/README.md}.
-
-The package tests topology pairing, geometry, periodic boundaries, time handling, export and both ACF conventions, including the distinction from gap-tolerant survival. The Markov program independently constructs origin and lag lists rather than importing the application's sampling helpers. The native, paired and geometric checks use MDAnalysis~2.11.0; OpenMM~8.6.1 generated the water records \cite{MDAnalysisDocs,GromacsHbondDocs,OpenMM}. NumPy and Matplotlib provide numerical calculations and plotting \cite{NumPy,Matplotlib}.
+The numerical and deterministic workflow checks are
+\begin{verbatim}
+python -m pytest tests -q
+python preprint_hbond_baseline/validate_markov.py
+\end{verbatim}
+The analytical check needs no private trajectory. Metadata accompanying native ACF outputs records MDAnalysis version, selections, geometry, native parameters and actual returned maximum time. The accompanying simulation inputs and provenance files document how the local molecular trajectories were generated.
 
 \section*{AI-use statement}
-OpenAI Codex assisted with software development, analysis scripts, tests, and manuscript drafting and revision. Anthropic Claude assisted with manuscript and code review and reproducibility checks; xAI Grok provided earlier review feedback. Responsibility for scientific interpretation, verification of the code and results, and the final text remains with the author.
-
-\section*{Acknowledgements}
-The author thanks the developers and maintainers of GROMACS, MDAnalysis, OpenMM, NumPy and Matplotlib for making open scientific software available.
+OpenAI Codex assisted with scripts, tests and manuscript drafting and revision. Anthropic Claude assisted with manuscript and code review and reproducibility checks; xAI Grok provided earlier review feedback. Responsibility for scientific interpretation, verification of code and results, and the final text remains with the author.
 
 \begin{thebibliography}{99}
 \bibitem{LuzarChandler1996}
@@ -333,15 +252,14 @@ N. Michaud-Agrawal, E. J. Denning, T. B. Woolf, and O. Beckstein,
 \emph{J. Comput. Chem.} \textbf{32}, 2319--2327 (2011).
 \url{https://doi.org/10.1002/jcc.21787}.
 
+\bibitem{GowersCarbone2015}
+R. J. Gowers and P. Carbone, ``A multiscale approach to model hydrogen bonding: the case of polyamide,'' \emph{J. Chem. Phys.} \textbf{142}, 224907 (2015). \url{https://doi.org/10.1063/1.4922445}.
+\bibitem{NativeAutoCorrel}
+MDAnalysis Developers, ``Hydrogen bond autocorrelation,'' version 2.11.0. \url{https://docs.mdanalysis.org/2.11.0/documentation_pages/analysis/hbond_autocorrel.html}.
+
 \bibitem{MDAnalysisDocs}
 MDAnalysis Developers, ``Hydrogen Bond Analysis documentation,''
 \url{https://docs.mdanalysis.org/stable/documentation_pages/analysis/hydrogenbonds.html}.
-
-\bibitem{Gorelov2024}
-S. Gorelov, A. Titov, O. Tolicheva, A. Konevega, and A. Shvetsov,
-``Determination of Hydrogen Bonds in GROMACS: A New Implementation to Overcome Memory Limitation,''
-\emph{J. Chem. Inf. Model.} \textbf{64}, 6241--6246 (2024).
-\url{https://doi.org/10.1021/acs.jcim.3c02087}.
 
 \bibitem{GromacsHbondDocs}
 GROMACS Developers, ``gmx hbond: GROMACS 2026.1 documentation,''

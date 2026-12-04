@@ -1,4 +1,8 @@
-"""Download, verify and safely extract the public v0.5.0 tutorial inputs."""
+"""Verify and extract tutorial inputs.
+
+The quick start downloads the public v0.4.0 example archive. Fine-grid
+v0.5.0 archives are prepared locally; their public upload is pending.
+"""
 from pathlib import Path
 import argparse,hashlib,json,tarfile,urllib.request,shutil
 ROOT=Path(__file__).resolve().parents[1]

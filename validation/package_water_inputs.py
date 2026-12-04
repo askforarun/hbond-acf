@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'trajectories/openmm_tip3p_1ns'
 STAGE = SOURCE/'portable_validation'
 DATA = STAGE/'trajectories/openmm_tip3p_1ns'
+if STAGE.exists():
+    shutil.rmtree(STAGE)
 DATA.mkdir(parents=True, exist_ok=True)
 original = (SOURCE/'system.top').read_text()
 includes = re.findall(r'#include\s+"([^"]+)"', original)
@@ -24,15 +26,16 @@ for name in ['trajectory.xtc','system.gro','system.xml']:
     shutil.copy2(SOURCE/name,DATA/name)
 comparison = DATA/'gromacs_comparison'
 comparison.mkdir(exist_ok=True)
-for name in ['gromacs_triplets.ndx','gromacs_counts.xvg','per_frame.tsv','summary.json',
-             'donor_option_validation.json','hbond.log','grompp.log']:
+for name in ['gromacs_triplets.ndx','gromacs_counts.xvg','hbond.log','grompp.log']:
     shutil.copy2(SOURCE/'gromacs_comparison'/name,comparison/name)
 (STAGE/'validation').mkdir(exist_ok=True)
 for item in (ROOT/'validation').iterdir():
     if item.is_file() and item.suffix in {'.py','.md','.json','.mdp'}:
         shutil.copy2(item, STAGE/'validation'/item.name)
-for name in ['hbond_acf.py','hbond_acf_mdanalysis.py','requirements.txt','pyproject.toml','test_hbond_acf.py']:
+for name in ['requirements.txt']:
     shutil.copy2(ROOT/name,STAGE/name)
+if (ROOT/'validation/native_gromacs/summary.json').exists():
+    shutil.copytree(ROOT/'validation/native_gromacs',STAGE/'validation/native_gromacs')
 (STAGE/'README.md').write_text('''# Portable water validation inputs
 
 Install requirements.txt, then follow validation/README.md from this directory.

@@ -1,0 +1,29 @@
+{
+  "frames": 10000,
+  "frame_range": [
+    0,
+    10000
+  ],
+  "mdanalysis_version": "2.11.0",
+  "comparisons": {
+    "native_mdanalysis": {
+      "reference": 8713173,
+      "comparison": 6588154,
+      "shared": 6588154,
+      "frames_identical": 0,
+      "gromacs_only": 2125019,
+      "mdanalysis_only": 0,
+      "event_jaccard": 0.7561142192402239,
+      "gromacs_unique_triplets": 382534,
+      "mdanalysis_unique_triplets": 353523
+    }
+  },
+  "distance": "donor-acceptor <=3.5 A",
+  "mdanalysis_angle": "D-H-A >150 degrees",
+  "gromacs_angle": "A-D-H <=30 degrees",
+  "note": "Native definitions differ; this demonstrates geometric sensitivity, not numerical equivalence or ACF validation.",
+  "input_sha256": {
+    "system.top": "e5ba7a252f772c92956089d76befccdea771ad5c8cd45bd20a1122ef3a379d55",
+    "trajectory.xtc": "36344c6010c3ecd2ee32d6c0a00008b51be0bfac0be282a42fe531ae6076137d"
+  }
+}

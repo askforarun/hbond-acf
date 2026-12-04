@@ -67,3 +67,13 @@ example_data/
 *.aux
 *.out
 analysis/hbond_tail/slurm-*
+
+# Python distribution builds
+/dist/
+/build/
+
+/water/native_acfs/
+/cellulose/native_acfs/
+
+/validation/native_gromacs/*.tsv
+/validation/native_gromacs/*.tsv.gz
