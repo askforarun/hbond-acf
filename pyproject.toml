@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hbond-acf"
-version = "0.4.0"
+version = "0.5.0"
 description = "Hydrogen-bond triplets and autocorrelation analysis with MDAnalysis"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["numpy>=1.23", "MDAnalysis>=2.11,<2.12"]
 
 [project.optional-dependencies]

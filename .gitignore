@@ -1,8 +1,58 @@
+# Python bytecode
 __pycache__/
 *.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Analysis output
+*.txt
+!requirements.txt
+
+# Editor / OS noise
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Local trajectory datasets
+/trajectories/
+
+# Standalone simulation inputs and outputs
+/water/inputs/
+/water/output/
+/water/slurm-*
+/water/smoke/
+/cellulose/build/
+/cellulose/output/
+/cellulose/slurm-*
+
+/water/hbond_tail/
+/cellulose/hbond_tail/
+/analysis/hbond_tail/slurm-*
+
+/release_bundle/
+/water/tutorial_acfs/
+/cellulose/tutorial_acfs/
+
+/water/output_0p004ps/
+/water/fine_sampling/
+/cellulose/fine_sampling/
+/analysis/fine_sampling/slurm-*
+
+/.tutorial_downloads/
+/water/paired_acfs/
+/cellulose/paired_acfs/
+
+/example_data/
+/results/
+/validation/lifetime_quickstart/
+
+# Preserve repository-wide build and generated-file exclusions
 .pytest_cache/
 *.egg-info/
-.venv/
 water/inputs/
 water/output/
 water/slurm-*

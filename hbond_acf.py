@@ -316,7 +316,7 @@ def main():
         try:
             package_version = version('hbond-acf')
         except PackageNotFoundError:
-            package_version = '0.4.0 (source checkout)'
+            package_version = '0.5.0 (source checkout)'
         def sha256_file(path):
             digest = hashlib.sha256()
             with Path(path).open('rb') as handle:

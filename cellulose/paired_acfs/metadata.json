@@ -1,0 +1,16 @@
+{
+  "dataset": "cellulose",
+  "MDAnalysis": "2.11.0",
+  "frames": 7500,
+  "frame_interval_ps": 0.004000000189989805,
+  "step": 1,
+  "maximum_lag_ps": 2.0,
+  "origin_spacing_ps": 1.0,
+  "donors": "topology bonds; oxygen-neighbour check",
+  "hydrogens": "name HO*",
+  "acceptors": "name O*",
+  "angle": "hydrogen-centred >150 degrees",
+  "distance_A": 3.5,
+  "normalization": "same fixed-origin pooled estimator for both",
+  "observed_span_ps": 29.99600142473355
+}

@@ -1,0 +1,16 @@
+{
+  "dataset": "water",
+  "MDAnalysis": "2.11.0",
+  "frames": 7500,
+  "frame_interval_ps": 0.004000000011925623,
+  "step": 1,
+  "maximum_lag_ps": 2.0,
+  "origin_spacing_ps": 1.0,
+  "donors": "topology bonds; oxygen-neighbour check",
+  "hydrogens": "name HW1 HW2",
+  "acceptors": "name OW",
+  "angle": "hydrogen-centred >150 degrees",
+  "distance_A": 3.5,
+  "normalization": "same fixed-origin pooled estimator for both",
+  "observed_span_ps": 29.996000089430247
+}

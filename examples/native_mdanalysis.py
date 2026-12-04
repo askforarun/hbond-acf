@@ -7,12 +7,12 @@ from MDAnalysis.analysis.hydrogenbonds.hbond_analysis import HydrogenBondAnalysi
 
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
- parser.add_argument('--topology',default='water/inputs/system.top')
- parser.add_argument('--trajectory',default='water/output_0p004ps/trajectory.dcd')
- parser.add_argument('--step',type=int,default=2)
- parser.add_argument('--stop',type=int,default=7500)
- parser.add_argument('--tau-max',type=int,default=250,help='Maximum lag in analysed frame steps')
- parser.add_argument('--window-step',type=int,default=125,help='Origin spacing in analysed frame steps')
+ parser.add_argument('--topology',default='example_data/water/system.top')
+ parser.add_argument('--trajectory',default='example_data/water/example.dcd')
+ parser.add_argument('--step',type=int,default=1)
+ parser.add_argument('--stop',type=int,default=300)
+ parser.add_argument('--tau-max',type=int,default=20,help='Maximum lag in analysed frame steps')
+ parser.add_argument('--window-step',type=int,default=1,help='Origin spacing in analysed frame steps')
  parser.add_argument('--output',type=Path,default=Path('results/native_continuous.csv'))
  parser.add_argument('--triplets-output',type=Path,help='Optional native six-column HB array; .gz compresses')
  args=parser.parse_args()

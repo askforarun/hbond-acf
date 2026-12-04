@@ -4,7 +4,13 @@ Compare GROMACS post-processing with this package on exactly the same XTC frames
 
 ## Inputs
 
-The local `trajectories/openmm_tip3p_1ns/` directory contains:
+Download the exact public benchmark inputs from the repository root:
+
+```bash
+python examples/fetch_data.py gromacs
+```
+
+The extracted `trajectories/openmm_tip3p_1ns/` directory contains:
 
 - `system.top`, with accessible force-field includes;
 - `system.gro`, matching coordinates for building an analysis TPR;
