@@ -21,7 +21,17 @@ Install the dependencies:
 python -m pip install -r requirements.txt
 ```
 
-With the existing local fine-grid inputs, run from the repository root:
+Download the two trajectory archives (3 GB in total) from the [fine-grid data release](https://github.com/askforarun/hbond-acf/releases/tag/fine-grid-data-v1) and unpack them in the repository root:
+
+```bash
+base=https://github.com/askforarun/hbond-acf/releases/download/fine-grid-data-v1
+curl -LO $base/hbond-acf-fine-water.tar
+curl -LO $base/hbond-acf-fine-cellulose.tar
+tar -xf hbond-acf-fine-water.tar
+tar -xf hbond-acf-fine-cellulose.tar
+```
+
+Then run:
 
 ```bash
 python analysis/sampling_v2/analyze.py water
@@ -54,7 +64,7 @@ The water example contains 520 waters at 300 K; the dry cellulose example contai
 
 The two ACF conventions use the same native `HydrogenBondAutoCorrel`, H–A < 2.5 Å, D–H–A > 150°, and periodic boundaries. Native normalization and starting-point schedules are retained. `HydrogenBondAnalysis.lifetime()` uses a different distance definition and is not substituted midway through a comparison.
 
-The full fine-grid coordinates are local; their public upload is still pending. The existing public compact example can be retrieved with `python examples/fetch_data.py quickstart`, but its 0.1 ps frames **cannot reproduce the new 4 fs resolution experiment**. Native API demonstration scripts under `examples/` and supporting geometry/synthetic checks under `validation/` are retained as utilities, not the structure of the new manuscript.
+The full fine-grid coordinates are public in the [fine-grid data release](https://github.com/askforarun/hbond-acf/releases/tag/fine-grid-data-v1). The older compact example can be retrieved with `python examples/fetch_data.py quickstart`, but its 0.1 ps frames **cannot reproduce the new 4 fs resolution experiment**. Native API demonstration scripts under `examples/` and supporting geometry/synthetic checks under `validation/` are retained as utilities, not the structure of the new manuscript.
 
 No fitted infinite-time baseline, modulus inference, new calculator or superiority over MDAnalysis is claimed. Coarser sampling is deliberately introduced to measure its effect; it is not a memory fix that preserves the continuous observable.
 

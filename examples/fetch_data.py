@@ -1,13 +1,13 @@
 """Verify and extract tutorial inputs.
 
-The quick start downloads the public v0.4.0 example archive. Fine-grid
-v0.5.0 archives are prepared locally; their public upload is pending.
+Both archives come from the public v0.4.0 release. The 4 fs water and
+cellulose trajectories are in the separate fine-grid-data-v1 release; see README.md.
 """
 from pathlib import Path
 import argparse,hashlib,json,tarfile,urllib.request,shutil
 ROOT=Path(__file__).resolve().parents[1]
-BASE='https://github.com/askforarun/hbond-acf/releases/download/v0.5.0/'
-ASSETS={'quickstart':'hbond-acf-example-data.tar.gz','water':'water-fine-300ps.tar.gz','cellulose':'cellulose-fine-300ps.tar.gz','gromacs':'hbond-acf-gromacs-validation.tar.gz'}
+BASE='https://github.com/askforarun/hbond-acf/releases/download/v0.4.0/'
+ASSETS={'quickstart':'hbond-acf-example-data.tar.gz','gromacs':'hbond-acf-gromacs-validation.tar.gz'}
 def sha(path):
  d=hashlib.sha256()
  with path.open('rb') as f:
@@ -15,7 +15,7 @@ def sha(path):
  return d.hexdigest()
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('dataset',choices=ASSETS);p.add_argument('--archive',type=Path,help='Use a local copy instead of downloading');p.add_argument('--checksums',type=Path,help='Local release checksum JSON');args=p.parse_args()
- base=BASE if args.dataset!='quickstart' else BASE.replace('v0.5.0','v0.4.0')
+ base=BASE
  checks=json.loads(args.checksums.read_text()) if args.checksums else json.load(urllib.request.urlopen(base+'SHA256.json',timeout=60))
  name=ASSETS[args.dataset];cache=ROOT/'.tutorial_downloads';cache.mkdir(exist_ok=True)
  archive=args.archive or cache/name
