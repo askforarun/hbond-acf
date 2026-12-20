@@ -1,37 +1,33 @@
 # Standalone TIP3P water run
 
-520 CHARMM-modified TIP3P waters (1,560 atoms), 300 K NVT in a periodic cubic
-box. The local `inputs/system.xml` preserves the original PME and CHARMM
-Lennard–Jones force-switch implementation; the original GROMACS-format topology
-uses bundled relative force-field includes. No ParmEd, PSF conversion, or signac
-is required.
+The system contains 520 CHARMM-modified TIP3P waters (1,560 atoms) at 300 K under NVT conditions in a periodic cubic box. The local `inputs/system.xml` preserves the original PME and CHARMM Lennard–Jones force-switch implementation. The GROMACS-format topology uses relative force-field includes; ParmEd, PSF conversion and signac are not required.
 
-The starting state is the saved 5 ns NVT endpoint from the source simulation.
-Positions and velocities are preserved, with a fresh stochastic seed and an
-output clock reset to zero. This is a continuation from a shared configuration,
-not a claim of independent initial conditions.
+The starting state is the saved 5 ns NVT endpoint from the source simulation. Positions and velocities are preserved, with a fresh stochastic seed and an output clock reset to zero. This is a continuation from a shared configuration, rather than an independent initial condition.
 
-The run uses OpenMM LangevinMiddle, 2 fs steps, friction 1/ps, constraint
-tolerance 1e-5, and a default duration of 300 ps. A DCD frame is written every
-0.1 ps (3,000 frames). Inputs and their origins are recorded in provenance.json.
+OpenMM LangevinMiddle integration uses a 2 fs timestep, friction of 1/ps and a constraint tolerance of 1e-5. The current defaults produce **300 ps**, with DCD frames every **0.004 ps (4 fs)**: **75,000 frames**. Inputs and their origins are recorded in `provenance.json`.
+
+The `inputs/` folder is supplied by the water archive in the [fine-grid data release](https://github.com/askforarun/hbond-acf/releases/tag/fine-grid-data-v1), not by the source repository. Because that archive also fills `output_0p004ps/`, a new simulation requires a different `--output-dir`.
+
+Batch execution from this folder uses:
 
 ```bash
 sbatch submit.slurm
 ```
 
-Or, within an appropriate CPU allocation:
+Execution within an existing CPU allocation uses:
 
 ```bash
 /users/ass2009/miniconda3/envs/AmberTools25/bin/python run.py --threads 4
 ```
 
-Outputs are under `output/`: trajectory.dcd, energy.csv, initial/final PDBs,
-checkpoint, final state, integrator XML, and report.json. Existing output is
-refused. `report.json` must say `completed` before analysis. A 0.1 ps smoke test
-is retained under `smoke/` and is separate from production.
+Outputs are written to **`output_0p004ps/`**: `trajectory.dcd`, `energy.csv`, initial/final PDBs, checkpoint, final state, integrator XML and `report.json`. A nonempty output directory is rejected. The completion report must contain `completed` before analysis. The separate 0.1 ps smoke test under `smoke/` is not a production record.
 
-## Version-2 tutorial analysis
+## Tutorial analysis
 
-The current input is the completed 300 ps record saved every 0.004 ps. Water coordinates are under `water/output_0p004ps/`; cellulose uses the production TPR and matching XTC named `production_600K_300ps_0p004ps` under `cellulose/output/`.
+The analysis command, executed from the repository root, is:
 
-From the repository root, run `python analysis/sampling_v2/analyze.py water`. The new experiment uses the first nominal 30 ps, subsampled to 4, 8, 20, 40, 100 and 200 fs with matched physical starting times. Results are under `results/sampling_v2/water/`. A separate memory benchmark uses the complete 300 ps record; see the root README. The earlier observation-window plots have been removed from the active manuscript.
+```bash
+python analysis/sampling_v2/analyze.py water
+```
+
+The resolution experiment uses the first nominal 30 ps, subsampled to 4, 8, 20, 40, 100 and 200 fs with matched physical starting times. Results are written to `results/sampling_v2/water/`. The memory benchmark makes the full 300 ps record available but requests only three short ACF passes. Its settings and figure-reproduction commands are described in the root README.

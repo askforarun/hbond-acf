@@ -7,6 +7,14 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 
+def coordinate_storage_estimate():
+    """Return the illustrative float32-position budget; no input file is needed."""
+    return dict(atoms=350000, frames=75000, saved_interval_ps=.004, nominal_record_ps=300,
+                coordinate_payload_bytes=12*350000*75000, measured=False,
+                definition='Three float32 positions per atom per frame; coordinate storage only, not total process RSS',
+                note='Dimensional estimate for a system of this size; not a measurement.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source',type=Path,default=ROOT/'results/sampling_v2')
@@ -26,10 +34,7 @@ def main():
         target.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(args.source/relative,target)
         manifest[str(relative)]=hashlib.sha256(target.read_bytes()).hexdigest()
-    estimate=dict(atoms=350000, frames=75000, saved_interval_ps=.004, nominal_record_ps=300,
-                  coordinate_payload_bytes=12*350000*75000, measured=False,
-                  definition='Three float32 positions per atom per frame; coordinate storage only, not total process RSS',
-                  note='Dimensional estimate for a system of this size; not a measurement.')
+    estimate=coordinate_storage_estimate()
     target=args.destination/'memory/coordinate_storage_estimate.json'
     target.write_text(json.dumps(estimate,indent=2)+'\n')
     manifest[str(target.relative_to(args.destination))]=hashlib.sha256(target.read_bytes()).hexdigest()

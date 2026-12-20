@@ -32,7 +32,23 @@
   },
   "production": {
     "temperature_K": 600,
-    "duration_ps": 2000
+    "duration_ps": 300,
+    "frame_interval_ps": 0.004,
+    "frames": 75001,
+    "mdp": "mdp/production_600K_300ps_0p004ps.mdp",
+    "start": "npt_600K checkpoint, no new velocities",
+    "slurm_job_id": 529595,
+    "sha256": {
+      "mdp/production_600K_300ps_0p004ps.mdp": "e25048af616c746a9c0d037475bb822ea6ad6be3bb84c1bc0668b5ca01d03e8f",
+      "run.sh": "efec5e95c802c948746b50c2985e4d8f40d3af53c84f845beecaa880740c069e"
+    }
+  },
+  "historical_production": {
+    "temperature_K": 600,
+    "duration_ps": 2000,
+    "frame_interval_ps": 0.02,
+    "mdp": "mdp/production_600K.mdp",
+    "note": "Earlier record; not used by the current tutorial. prepared_input_sha256, slurm_job_id and status below were recorded for this preparation, including its version of run.sh."
   },
   "status": "preprocessing passed; submitted",
   "chain_count": 32,
@@ -42,8 +58,8 @@
     "CHARMM36 force-switch 1.0 to 1.2 nm and PME cutoff 1.2 nm; no dispersion correction",
     "Finite molecules: periodic-molecules=no",
     "Original 21-stage temperature, pressure, duration, velocity generation and unconstrained 1 fs schedule retained",
-    "Extra 600 K NPT: 2 ns, fresh 600 K velocities; production: 2 ns checkpoint continuation, no new velocities",
-    "Production frames every 0.02 ps; equilibration output reduced"
+    "Extra 600 K NPT: 2 ns, fresh 600 K velocities; historical production: 2 ns checkpoint continuation, no new velocities",
+    "Historical production frames every 0.02 ps; current production is 300 ps with frames every 0.004 ps; equilibration output reduced"
   ],
   "prepared_input_sha256": {
     "mdp/eq_03.mdp": "3a7dfe15d275ca75189264c0ba8e692e5d49031d4e6a22ce1956e04ae69e40b0",

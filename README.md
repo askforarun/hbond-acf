@@ -27,6 +27,8 @@ The two trajectory archives (3 GB in total) are available from the [fine-grid da
 base=https://github.com/askforarun/hbond-acf/releases/download/fine-grid-data-v1
 curl -LO $base/hbond-acf-fine-water.tar
 curl -LO $base/hbond-acf-fine-cellulose.tar
+curl -LO $base/SHA256SUMS
+sed -n '/hbond-acf-fine-.*\.tar$/p' SHA256SUMS | sha256sum -c -
 tar -xf hbond-acf-fine-water.tar
 tar -xf hbond-acf-fine-cellulose.tar
 ```
@@ -44,7 +46,7 @@ python analysis/sampling_v2/export_curves.py
 python analysis/sampling_v2/plot.py
 ```
 
-Alternatively, `sbatch analysis/sampling_v2/submit.slurm` requests 32 GiB for the local batch workflow. Each memory measurement runs in a fresh process. The script makes every frame of the 300 ps input available, but requests only three short ACF passes (1503 scheduled frame visits before possible early stopping) in both storage modes and checks that changing coordinate storage preserves the result.
+Alternatively, `sbatch analysis/sampling_v2/submit.slurm` requests 32 GiB for the local batch workflow. Each memory measurement runs in a fresh process. The script makes every frame of the 300 ps input available, but requests only three short ACF passes (1503 scheduled frame visits before possible early stopping) in both storage modes. The plotting script checks that both storage modes produce the same ACF.
 
 The recalculated numerical outputs are under `results/sampling_v2/`. The small figure inputs are bundled under **`data/sampling_v2/`**, with checksums. A fresh source copy can redraw every figure without trajectories:
 
@@ -52,7 +54,7 @@ The recalculated numerical outputs are under `results/sampling_v2/`. The small f
 python analysis/sampling_v2/plot.py
 ```
 
-The option `--data-dir results/sampling_v2` selects freshly recalculated outputs for plotting; `export_curves.py` refreshes the bundled tables. The option `--output-dir` selects a separate folder for redrawn figures. The manuscript and regenerated figures are under `preprint_hbond_baseline/`. Old figure files are not reused.
+The 350,000-atom coordinate budget is calculated by the plotter; a saved estimate file is not required. The option `--data-dir results/sampling_v2` selects freshly recalculated outputs for plotting; `export_curves.py` refreshes the bundled tables. The option `--output-dir` selects a separate folder for redrawn figures. The manuscript and regenerated figures are under `preprint_hbond_baseline/`. Old figure files are not reused.
 
 ## What “lifetime” means here
 
@@ -74,7 +76,7 @@ The event-history implementation accompanying [Sridhar, Macromolecules (2026)](h
 
 An event-history algorithm can require a dense Boolean array of **frames × distinct observed triplets**. NumPy Boolean entries occupy one byte in this representation. A 12,500-frame record with one million distinct triplets therefore needs **11.64 GiB for that array alone**, before parsed events, Python objects and continuous-survival temporaries. This is an illustrative budget, not a measured large-system result.
 
-The draft discusses dense history storage separately from the measured native-MDAnalysis coordinate-reader comparison.
+The tutorial discusses dense history storage separately from the measured native-MDAnalysis coordinate-reader comparison.
 
 The following command estimates payloads before allocation:
 

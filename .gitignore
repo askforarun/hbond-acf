@@ -25,7 +25,22 @@ env/
 /water/output/
 /water/slurm-*
 /water/smoke/
-/cellulose/build/
+# Only the cellulose starting files read by run.sh are published
+/cellulose/build/*
+!/cellulose/build/system/
+/cellulose/build/system/*
+!/cellulose/build/system/structure.gro
+!/cellulose/build/system/system.top
+!/cellulose/build/system/cellulose_charmm36.itp
+!/cellulose/build/system/charmm36.ff/
+/cellulose/build/system/charmm36.ff/*
+!/cellulose/build/system/charmm36.ff/forcefield.itp
+!/cellulose/build/system/charmm36.ff/forcefield.doc
+!/cellulose/build/system/charmm36.ff/ffnonbonded.itp
+!/cellulose/build/system/charmm36.ff/ffbonded.itp
+!/cellulose/build/system/charmm36.ff/ffmissingdihedrals.itp
+!/cellulose/build/system/charmm36.ff/cmap.itp
+!/cellulose/build/system/charmm36.ff/nbfix.itp
 /cellulose/output/
 /cellulose/slurm-*
 
@@ -57,7 +72,6 @@ water/inputs/
 water/output/
 water/slurm-*
 cellulose/inputs/
-cellulose/build/
 cellulose/output/
 cellulose/slurm-*
 trajectories/

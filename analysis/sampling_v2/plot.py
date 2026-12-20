@@ -7,6 +7,10 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+if __package__:
+    from .export_curves import coordinate_storage_estimate
+else:
+    from export_curves import coordinate_storage_estimate
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA = ROOT/'data/sampling_v2'
@@ -33,6 +37,9 @@ def main():
     manifest_path = DATA/'SHA256.json'
     if manifest_path.exists():
         for relative, expected in json.loads(manifest_path.read_text()).items():
+            # This derived budget is computed below, so a saved copy is optional.
+            if relative == 'memory/coordinate_storage_estimate.json' and not (DATA/relative).exists():
+                continue
             if hashlib.sha256((DATA/relative).read_bytes()).hexdigest() != expected:
                 raise ValueError(f'Figure input checksum mismatch: {relative}')
     summaries = {name: json.loads((DATA/name/'summary.json').read_text()) for name in ['water','cellulose']}
@@ -126,7 +133,7 @@ def main():
             memory[name,mode]=json.loads((DATA/'memory'/f'{name}_{mode}.json').read_text())
         if not np.allclose(memory[name,'reader']['continuous'],memory[name,'memory']['continuous'],rtol=0,atol=1e-7):
             raise AssertionError('Storage mode changed the native continuous ACF')
-    estimate=json.loads((DATA/'memory/coordinate_storage_estimate.json').read_text())
+    estimate=coordinate_storage_estimate()
     fig,axes=plt.subplots(1,2,figsize=(10.5,3.6),gridspec_kw={'width_ratios':[1,1.15]})
     ax=axes[0]
     for offset,mode,label,color in [(-.18,'reader','Trajectory reader','#277da1'),(.18,'memory','All coordinates in RAM','#f3722c')]:

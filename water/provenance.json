@@ -3,7 +3,14 @@
   "temperature_K": 300,
   "duration_ps": 300,
   "dt_ps": 0.002,
-  "frame_interval_ps": 0.1,
+  "frame_interval_ps": 0.004,
+  "frames": 75000,
+  "output_directory": "output_0p004ps",
+  "historical_run": {
+    "frame_interval_ps": 0.1,
+    "frames": 3000,
+    "note": "Earlier record with the same inputs and duration; not used by the current tutorial."
+  },
   "source_directory": "/users/ass2009/sharedscratch/polarizable_cellulose/bulk_water/workspace/04c2213ab00d97fd95edea88e753de28/nvt",
   "start": "source 5 ns endpoint with saved positions and velocities; new stochastic integrator seed; reset output clock",
   "inputs_sha256": {
