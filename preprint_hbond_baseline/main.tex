@@ -24,7 +24,7 @@ The practical questions are: how frequently must configurations be analysed, how
 The examples use MDAnalysis~2.11.0 and its native \texttt{HydrogenBondAutoCorrel} \cite{Gowers2016,MichaudAgrawal2011,GowersCarbone2015,NativeAutoCorrel}. The historical intermittent and continuous definitions are established observables \cite{LuzarChandler1996,Luzar2000}. Earlier work already examined how alternative hydrogen-bond lifetime definitions change the measured result \cite{Rapaport1983}. The contribution is a practical demonstration of sampling and resource choices, without claiming a new kinetic theory or a generally optimal frame interval.
 
 \subsection{Observable and geometry held fixed}
-Let $h_i(t)$ indicate whether the same hydrogen-bond contact $i$ is present at saved time $t$. For an origin containing $n(t_0)=\sum_i h_i(t_0)>0$ contacts, the intermittent and continuous fractions are
+The indicator $h_i(t)$ equals one when hydrogen-bond contact $i$ is present at saved time $t$, and zero otherwise. For an origin containing $n(t_0)=\sum_i h_i(t_0)>0$ contacts, the intermittent and continuous fractions are
 \begin{align}
 c_{\mathrm{int}}(t_0,\ell\Delta t)
  &=\frac{\sum_i h_i(t_0)h_i(t_0+\ell\Delta t)}{n(t_0)},\\
@@ -42,6 +42,8 @@ The native calls use \texttt{bond\_type="continuous"} or \texttt{"intermittent"}
 The reference records are saved every 0.004~ps (4~fs). The first nominal 30~ps of each record is subsampled by factors 1, 2, 5, 10, 25 and 50, giving analysed intervals of 4, 8, 20, 40, 100 and 200~fs. Every case uses 30 native starting points at the same physical times, the same geometry, and a 2~ps maximum separation. The script checks matching starting times to $10^{-5}$~ps. The topology and coordinate values at retained frames are identical; only temporal resolution changes.
 
 For an already selected 4~fs Universe \texttt{u} containing the first nominal 30~ps, the essential native call is shown below. The AtomGroups \texttt{H} and \texttt{A} use the stated chemical selections. The integer maximum lag is checked against the record span before requesting all its frame points:
+\noindent\begin{minipage}{\linewidth}
+\small
 \begin{verbatim}
 import numpy as np
 from MDAnalysis.analysis.hydrogenbonds import (
@@ -61,6 +63,8 @@ ac.run()
 time_ps = ac.solution["time"]
 continuous = ac.solution["results"]
 \end{verbatim}
+\end{minipage}
+
 Changing only \texttt{bond\_type} to \texttt{"intermittent"} gives the intermittent calculation. Native stop indices are exclusive, so $L+1$ points are requested for separations from zero through $L\Delta t$.
 
 
@@ -135,7 +139,7 @@ The saved-frame interval, analysed interval, record span, maximum lag and origin
 A practical sequence is to choose a maximum physical separation, obtain a sufficiently long record, enforce the half-record limit used in this tutorial, and inspect the actual eligible-origin count. More demanding uncertainty or convergence requirements can require much longer records. There is no guarantee that twice the desired lag is sufficient for a particular molecular system.
 
 \section{Memory: storage strategy without changing the observable}
-\subsection{Separate the sources of memory use}
+\subsection{Sources of memory use}
 The coordinate array alone, for $N_a$ atoms and $N_f$ frames stored as three float32 coordinates, requires approximately
 \begin{equation}
 M_{\mathrm{positions}}=12N_aN_f\ \mathrm{bytes}.

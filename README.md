@@ -1,27 +1,27 @@
 # Blink and You Miss It: Frame Spacing, Lag Time and Memory in Hydrogen-Bond Correlation Analysis
 
 
-The tutorial focuses on **sampling, the half-lag rule and memory use**. The first manuscript and its figures have been removed from the active draft. Their history remains in Git.
+The tutorial examines **sampling, the half-lag rule and memory use** through numerical examples calculated with native MDAnalysis.
 
-The new examples answer three practical questions:
+The examples address three practical choices:
 
-1. **Is the initial decay resolved?** Subsample one saved trajectory from 4 fs to 8, 20, 40, 100 and 200 fs. Compare intermittent and continuous ACFs using matched physical starting times.
-2. **What does the half-lag rule achieve?** Plot the native intermittent ACF and the number of starting points that can contribute. Retaining only half the record's lag range preserves more eligible origins; it does not change the curve over the retained range or guarantee convergence.
-3. **What consumes RAM?** Measure fresh-process peak memory with a trajectory reader and with all coordinates loaded into memory, using identical native ACF settings. Separate coordinate storage from retained contact events and working arrays.
+1. **Frame resolution:** One saved trajectory is analysed at intervals of 4, 8, 20, 40, 100 and 200 fs. Intermittent and continuous ACFs are compared using matched physical starting times.
+2. **Maximum lag:** The native intermittent ACF is shown alongside the number of starting points that can contribute. Retaining only half the record's lag range preserves more eligible origins; it does not change the curve over the retained range or guarantee convergence.
+3. **Memory use:** Fresh-process peak memory is measured with a trajectory reader and with all coordinates loaded into memory, using identical native ACF settings. Coordinate storage, retained contact events and working arrays are considered separately.
 
 **Tutorial policy:** every main ACF and lifetime example follows `maximum lag <= half the analysed record span`, rounded down to an available frame. The analysis helper checks this limit. The full-lag curve is the sole explicitly labelled diagnostic exception, used to illustrate the loss of origin support. This policy retains native MDAnalysis averaging; contributing origins still vary with lag.
 
 All contact detection and correlation calculations use native **MDAnalysis 2.11**. No custom detector or correlation estimator is introduced. `sample_time` is a native run-duration parameter; it is different from the saved-frame interval.
 
-## Recompute the new results
+## Reproduction of molecular results
 
-Install the dependencies:
+Dependencies are installed with:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-Download the two trajectory archives (3 GB in total) from the [fine-grid data release](https://github.com/askforarun/hbond-acf/releases/tag/fine-grid-data-v1) and unpack them in the repository root:
+The two trajectory archives (3 GB in total) are available from the [fine-grid data release](https://github.com/askforarun/hbond-acf/releases/tag/fine-grid-data-v1). The following commands retrieve them and extract the inputs into the repository root:
 
 ```bash
 base=https://github.com/askforarun/hbond-acf/releases/download/fine-grid-data-v1
@@ -31,7 +31,7 @@ tar -xf hbond-acf-fine-water.tar
 tar -xf hbond-acf-fine-cellulose.tar
 ```
 
-Then run:
+The analysis commands are:
 
 ```bash
 python analysis/sampling_v2/analyze.py water
@@ -52,7 +52,7 @@ The recalculated numerical outputs are under `results/sampling_v2/`. The small f
 python analysis/sampling_v2/plot.py
 ```
 
-Use `--data-dir results/sampling_v2` to plot freshly recalculated outputs directly, or run `export_curves.py` to refresh the bundled tables. `--output-dir` can direct redrawn figures to a separate folder. The manuscript and regenerated figures are under `preprint_hbond_baseline/`. Old figure files are not reused.
+The option `--data-dir results/sampling_v2` selects freshly recalculated outputs for plotting; `export_curves.py` refreshes the bundled tables. The option `--output-dir` selects a separate folder for redrawn figures. The manuscript and regenerated figures are under `preprint_hbond_baseline/`. Old figure files are not reused.
 
 ## What “lifetime” means here
 
@@ -76,7 +76,7 @@ An event-history algorithm can require a dense Boolean array of **frames × dist
 
 The draft discusses dense history storage separately from the measured native-MDAnalysis coordinate-reader comparison.
 
-Estimate payloads before allocating them:
+The following command estimates payloads before allocation:
 
 ```bash
 python analysis/sampling_v2/memory_budget.py --frames 12500 --triplets 1000000 --origin-bonds 10000
