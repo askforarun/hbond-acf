@@ -17,6 +17,8 @@ The cellulose MDPs use CHARMM36 force switching from 1.0 to 1.2 nm, PME cutoff 1
 
 Run from this folder with `sbatch submit.slurm`. `run.sh` skips completed stages and resumes interrupted stages from their checkpoints. It does not bypass preprocessing warnings. After production, use native MDAnalysis with the topology and matching trajectory. Assess stationarity and observation-window sensitivity before interpreting finite-time correlations. Production is one continuous record, not independent replicas. No modulus relationship is assumed.
 
-## Current tutorial production
+## Version-2 tutorial analysis
 
-The completed replacement record is 300 ps saved every 0.004 ps, using `output/production_600K_300ps_0p004ps.tpr` and its matching XTC. The preceding 2 ns production description documents the historical run; the current tutorial uses the separate 300 ps continuation. Native MDAnalysis selects hydroxyl hydrogens with `name HO*` and acceptors with `name O*`, retaining every saved frame. From the repository root, run `python examples/compare_acf_conventions.py cellulose` or `python analysis/fine_sampling/analyze.py cellulose`. Outputs are under `cellulose/native_acfs/`. No custom detector, occupancy reference or custom correlation estimator is used. The initial 50, 100, 150 and 300 ps records are analysed separately without averaging across separate observation windows.
+The current input is the completed 300 ps record saved every 0.004 ps. Water coordinates are under `water/output_0p004ps/`; cellulose uses the production TPR and matching XTC named `production_600K_300ps_0p004ps` under `cellulose/output/`.
+
+From the repository root, run `python analysis/sampling_v2/analyze.py cellulose`. The new experiment uses the first nominal 30 ps, subsampled to 4, 8, 20, 40, 100 and 200 fs with matched physical starting times. Results are under `results/sampling_v2/cellulose/`. A separate memory benchmark uses the complete 300 ps record; see the root README. The earlier observation-window plots have been removed from the active manuscript.

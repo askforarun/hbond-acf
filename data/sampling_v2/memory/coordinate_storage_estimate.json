@@ -1,0 +1,10 @@
+{
+  "atoms": 350000,
+  "frames": 75000,
+  "saved_interval_ps": 0.004,
+  "nominal_record_ps": 300,
+  "coordinate_payload_bytes": 315000000000,
+  "measured": false,
+  "definition": "Three float32 positions per atom per frame; coordinate storage only, not total process RSS",
+  "note": "Dimensional estimate for a system of this size; not a measurement."
+}

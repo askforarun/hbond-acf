@@ -30,6 +30,8 @@ checkpoint, final state, integrator XML, and report.json. Existing output is
 refused. `report.json` must say `completed` before analysis. A 0.1 ps smoke test
 is retained under `smoke/` and is separate from production.
 
-## Current tutorial production
+## Version-2 tutorial analysis
 
-The completed replacement record is 300 ps at 0.004 ps frame spacing (75,000 DCD frames), under `output_0p004ps/`. The native MDAnalysis tutorial retains every stored frame. Run `python examples/compare_acf_conventions.py water` or `python analysis/fine_sampling/analyze.py water` from the repository root. Results are saved in `water/native_acfs/`; no custom detector or correlation calculator is used. The initial 50, 100, 150 and 300 ps records are analysed separately, without averaging over separate observation windows. The historical v0.4.0 release preserves earlier inputs and calculations.
+The current input is the completed 300 ps record saved every 0.004 ps. Water coordinates are under `water/output_0p004ps/`; cellulose uses the production TPR and matching XTC named `production_600K_300ps_0p004ps` under `cellulose/output/`.
+
+From the repository root, run `python analysis/sampling_v2/analyze.py water`. The new experiment uses the first nominal 30 ps, subsampled to 4, 8, 20, 40, 100 and 200 fs with matched physical starting times. Results are under `results/sampling_v2/water/`. A separate memory benchmark uses the complete 300 ps record; see the root README. The earlier observation-window plots have been removed from the active manuscript.

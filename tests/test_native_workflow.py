@@ -4,7 +4,7 @@ import sys
 import numpy as np
 import pytest
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'examples'), str(ROOT/'preprint_hbond_baseline')]
+sys.path[:0] = [str(ROOT/'examples'), str(ROOT/'validation')]
 from native_autocorrelation import run_native
 from validate_markov import coordinate_universe, native_curves
 from MDAnalysis.lib.correlations import autocorrelation, correct_intermittency

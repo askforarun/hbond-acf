@@ -77,3 +77,9 @@ analysis/hbond_tail/slurm-*
 
 /validation/native_gromacs/*.tsv
 /validation/native_gromacs/*.tsv.gz
+
+/analysis/sampling_v2/slurm-*
+
+# Private operational records; not publication material
+/storage_cleanup_*.json
+/production_replacement.json
